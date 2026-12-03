@@ -108,6 +108,9 @@ def prep(Rq, out):
     H, W = src.shape[:2]
     split_on = os.environ.get("QWEN_RIG_SPLIT", "1") != "0"
     meta, pieces, flags = [], [], {}
+    pick_all = jread(Rq / "pick.json", {}) or {}
+    # 12-03 의미 자르기(split 단계)가 정한 이음매 가운데 = 관절 힌트 (머리·꼬리가 몸통에서 돌 축)
+    joints = {p["name"]: p["joint"] for p in pick_all.get("parts", []) if isinstance(p.get("joint"), dict) and p["joint"].get("at")}
     for p in qwen_parts(Rq):
         im = np.array(Image.open(Rq / "parts" / f"{p['name']}.png").convert("RGBA"))
         if im.shape[:2] != (H, W):
@@ -157,7 +160,9 @@ def prep(Rq, out):
         x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
         Image.fromarray(im[y0:y1, x0:x1]).save(out / "parts" / f"{n}.png")
         fl = flags.get(n, {})
+        jt = joints.get(n)
         meta.append({"name": n, "ko": ko, "order": order, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0,
+                     **({"pivot": jt["at"]} if jt else {}),
                      **({"rigid": True} if fl.get("rigid") else {}),
                      **({"extra": True, "generated_px": int((a > 8).sum())} if fl.get("extra") else {})})
         if not fl.get("extra"):   # 원화에 없던 추가 파츠는 원화 주인 지도에 안 넣음
@@ -175,7 +180,10 @@ def prep(Rq, out):
     rd = jread(out / "read.json", {})
     plan = {"subject": rd.get("caption_en") or rd.get("creature_ko") or "2D game monster",
             "style": "2D game monster illustration, clean dark outline, cel shading",
-            "size": [W, H], "root": [float(np.median(xs[low])), float(yb)], "joints": [],
+            "size": [W, H], "root": [float(np.median(xs[low])), float(yb)],
+            "joints": [{"child": n, "parent": j.get("parent"), "at": j["at"], "why": "seam where the split stage cut this part off"}
+                       for n, j in joints.items() if any(m["name"] == n for m in meta)],
+            **({"body_plan": pick_all["body_plan"]} if pick_all.get("body_plan") else {}),
             "parts": [{"name": m["name"], "ko": m["ko"], "order": m["order"]} for m in meta],
             "source": str(out / "source.png"), "from_qwen": str(Rq)}
     jwrite(out / "plan.json", plan)
@@ -203,9 +211,22 @@ def parts_sheet(out, meta):
 
 
 # ───────────────────────── rig ─────────────────────────
+ANIMAL_PLANS = ("quadruped", "multileg", "serpent", "bird")
+
+
+def rig_env(out):
+    """12-03: an animal body plan from the split stage turns on the body-plan bone rules (spine chain on the big torso,
+    ball-joint pivots on cut seams) unless SPINE_BODYPLAN is set by the user."""
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    bp = str((jread(out / "plan.json", {}) or {}).get("body_plan") or "").lower()
+    if bp in ANIMAL_PLANS and "SPINE_BODYPLAN" not in os.environ:
+        env["SPINE_BODYPLAN"] = "1"
+    return env
+
+
 def rig(out):
     r = subprocess.run([IMG_PY, str(ROOT / "spine_parts.py"), str(out / "source.png"), "--out", str(out), "--only", "rig"],
-                       cwd=str(ROOT), env=dict(os.environ, PYTHONIOENCODING="utf-8"), capture_output=True, text=True, encoding="utf-8")
+                       cwd=str(ROOT), env=rig_env(out), capture_output=True, text=True, encoding="utf-8")
     (out / "rig_log.txt").write_text((r.stdout or "") + "\n[stderr]\n" + (r.stderr or ""), encoding="utf-8")
     for ln in (r.stdout or "").splitlines()[-12:]:
         log("  " + ln)

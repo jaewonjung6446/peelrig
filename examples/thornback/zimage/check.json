@@ -2,88 +2,98 @@
  "mode": "zimage",
  "final": {
   "parts": {
-   "back_spikes": {
-    "px": 38718
+   "leg_back_far": {
+    "px": 28250
    },
-   "far_horn": {
-    "px": 8264
+   "leg_front_far": {
+    "px": 38420
    },
-   "legs_far": {
-    "px": 78676
+   "back_plates": {
+    "px": 34085
    },
-   "body": {
-    "px": 226921
+   "tail": {
+    "px": 29710
    },
-   "belly_plates": {
-    "px": 37353
+   "torso": {
+    "px": 186311
    },
-   "legs_near": {
-    "px": 122639
+   "head": {
+    "px": 48369
+   },
+   "leg_back_near": {
+    "px": 26876
+   },
+   "leg_front_near": {
+    "px": 57700
    }
   },
   "duplicates": [
    {
-    "a": "far_horn",
-    "b": "body",
-    "px": 593,
-    "of_smaller": 0.072
+    "a": "tail",
+    "b": "torso",
+    "px": 3576,
+    "of_smaller": 0.12
    },
    {
-    "a": "legs_far",
-    "b": "legs_near",
-    "px": 40386,
-    "of_smaller": 0.513
+    "a": "tail",
+    "b": "leg_back_near",
+    "px": 2078,
+    "of_smaller": 0.077
    },
    {
-    "a": "body",
-    "b": "legs_near",
-    "px": 4282,
-    "of_smaller": 0.035
+    "a": "torso",
+    "b": "head",
+    "px": 7357,
+    "of_smaller": 0.152
    },
    {
-    "a": "belly_plates",
-    "b": "legs_near",
-    "px": 8572,
-    "of_smaller": 0.229
+    "a": "torso",
+    "b": "leg_back_near",
+    "px": 4215,
+    "of_smaller": 0.157
+   },
+   {
+    "a": "torso",
+    "b": "leg_front_near",
+    "px": 14132,
+    "of_smaller": 0.245
    }
   ],
   "missing_ratio": 0.0,
-  "mismatch_ratio": 0.0111,
+  "mismatch_ratio": 0.0112,
   "outside_ratio": 0.0,
-  "assembled_mae": 0.08,
+  "assembled_mae": 0.02,
   "bad_blobs": []
  },
  "hard_left": {
-  "dup": [
-   {
-    "a": "legs_far",
-    "b": "legs_near",
-    "px": 40386,
-    "of_smaller": 0.513
-   }
-  ],
+  "dup": [],
   "missing": []
  },
- "filled_px_total": 1724,
+ "filled_px_total": 4822,
  "filled": {
-  "back_spikes": 0.0074,
-  "far_horn": 0.0132,
-  "legs_far": 0.0036,
-  "body": 0.0044,
-  "belly_plates": 0.0007,
-  "legs_near": 0.0
+  "leg_back_far": 0.0,
+  "leg_front_far": 0.0,
+  "back_plates": 0.0105,
+  "tail": 0.0521,
+  "torso": 0.0154,
+  "head": 0.0,
+  "leg_back_near": 0.0,
+  "leg_front_near": 0.0
  },
  "zorder": {
   "fixed": [],
-  "mae_before": 0.085,
-  "mae_after": 0.085,
+  "mae_before": 0.017,
+  "mae_after": 0.017,
   "order_after": [
-   "back_spikes",
-   "far_horn",
-   "legs_far",
-   "body",
-   "belly_plates",
-   "legs_near"
+   "leg_back_far",
+   "leg_front_far",
+   "back_plates",
+   "tail",
+   "torso",
+   "head",
+   "leg_back_near",
+   "leg_front_near"
   ]
- }
+ },
+ "extra": {}
 }

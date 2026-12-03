@@ -3,7 +3,8 @@
 <p align="center"><img src="docs/img/hero.gif" width="600" alt="lantern_bot animations: idle, move, attack, skill, hit, death"></p>
 
 Turn **one 2D character image** into **Spine-style cut-out parts and a rigged skeleton**:
-Qwen-Image-Layered splits the image into layers, Claude picks and names the parts, Z-Image Turbo fills the hidden areas,
+Qwen-Image-Layered splits the image into layers, Claude picks and names the parts and cuts the ones that still hold several
+body regions (head + torso + tail, mixed legs) into one part per region, Z-Image Turbo fills the hidden areas,
 and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animations are made only after you approve a plan.
 
 [한국어 README](README.ko.md)
@@ -28,7 +29,8 @@ flowchart LR
     end
     subgraph S2["2 · parts"]
         direction TB
-        PICK["<b>pick</b> · Claude<br/>layers → named parts,<br/>z-order"] --> FILL["<b>fill</b> · local GPU<br/>source pixels +<br/>Z-Image inpaint"]
+        PICK["<b>pick</b> · Claude<br/>layers → named parts,<br/>z-order"] --> SPLIT["<b>split</b> · Claude<br/>one part per body region:<br/>head, tail, each leg"]
+        SPLIT --> FILL["<b>fill</b> · local GPU<br/>source pixels +<br/>Z-Image inpaint"]
         FILL --> CHECK["<b>check</b><br/>missing, duplicate,<br/>MAE, z-order fix"]
         CHECK --> SHEET["<b>sheet</b><br/>parts_assembled.jpg"]
     end
@@ -43,7 +45,7 @@ flowchart LR
 | Stage group | Files in the run folder |
 |---|---|
 | 1 · layers | `read.json`, `bcount/`, `qwen/layer_*.png`, `qwen_sheet.jpg` |
-| 2 · parts | `pick.json`, `parts/*.png`, `zfill.json`, `check.json`, `parts_assembled.jpg` |
+| 2 · parts | `pick.json`, `split/`, `parts/*.png`, `zfill.json`, `check.json`, `parts_assembled.jpg` |
 | 3 · rig and animation | `rig/rig_bones.png`, `rig/spine/skeleton.json`, `rig/anim_plan.json` → after approval `*.mp4`, `rig/skeleton_anim.json` |
 
 ## Quick start
@@ -93,7 +95,8 @@ watch the live log, look at the layers / parts / bones, edit the animation plan 
 ```bash
 python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count   # read (+ layer count)
 python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # Qwen layers: your GPU or one RunPod pod
-python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # pick -> fill -> check -> sheet -> bones -> plan
+python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # pick -> split -> fill -> check -> sheet -> bones -> plan
+python qwen_pipeline/qwen_pipeline.py run my_char --from split --to anim          # redo only the semantic split (and what follows)
 python qwen_pipeline/qwen_pipeline.py run my_char --from anim                     # after anim_plan_ok.json exists
 ```
 More dry runs: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
@@ -107,10 +110,11 @@ More dry runs: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> 
 | count | (optional) boundary map at 768 px → piece tree → layer count = big chunks + half of mid chunks + 1 spare, clamped to 4..12 | `bcount/` | stops with a message if `BOUNDARY_MODEL` is missing |
 | qwen | Qwen-Image-Layered 4-bit, 30 steps, 640 px, on your GPU (`QWEN_RUNNER=local`) or on one RunPod pod for all queued images (`cloud`); `auto` picks by VRAM | `qwen/layer_*.png`, `qwen_sheet.jpg` | per-image exit codes; the pod is always deleted, plus an idle guard (20 min) and a pod-side auto stop |
 | pick | Claude picks parts (2..16), names, input layers, z, what to keep / complete, which parts are **rigid** (weapons, tools, staffs); with Z-Image fill it also assigns boundary pieces when two parts share a layer. Only when an animation needs a body part the image does not show at all (the far arm hidden behind the body, a hand behind the back, an open mouth, a cape lining) it declares up to 3 **extra parts** (usually none): description, a visible part to copy (optionally mirrored), place, z | `pick.json` | checks names / counts, asks again |
-| fill | `QWEN_FILL=zimage` (default): visible pixels copied from the source, hidden gaps inpainted by Z-Image Turbo. `QWEN_FILL=gpt`: OpenAI image edit per part. Extra parts are always drawn locally: the reference part (mirrored if asked) is fitted into the declared box and redrawn by Z-Image inside its shape (strength 0.65, so colours and line style come from the source), or drawn from scratch when there is no reference | `parts/*.png`, `zfill.json`, `parts/<extra>_extra/` | error message with the log |
+| split | Qwen splits by colour and depth, not by body region, so one picked part can hold head + torso + tail, or one leg can be spread over two parts. Claude sees each part with its connected pieces numbered on a coordinate grid and, only where a region must move on its own, names the new parts and gives seeds (island numbers, points, or boundary pieces when `bcount/pieces.npy` exists) and cut lines across continuous flesh (neck, tail root). The cut runs on CPU (cut lines + marker watershed on the source colours, **no boundary model needed**); Claude checks the result once. Same name in two parts = merged. The part behind each seam gets an underlap strip for the fill; seam centres become joint hints for the bones. Nothing changes when Claude says nothing needs cutting | `split/`, `pick.json` (`pick_nosplit.json` = before) | a new part that gets almost nothing is merged back and shown to Claude in the check |
+| fill | `QWEN_FILL=zimage` (default): visible pixels copied from the source, hidden gaps inpainted by Z-Image Turbo. `QWEN_FILL=gpt`: OpenAI image edit per part. Extra parts are always drawn locally: the reference part (mirrored if asked) is fitted into the declared box and redrawn by Z-Image inside its shape (strength 0.65, so colours and line style come from the source), or drawn from scratch when there is no reference. Parts from the split stage also get the underlap strip behind their seam painted (neck under the head, hip under the tail root): by Z-Image, or with the part's own colour where Z-Image leaves it empty | `parts/*.png`, `zfill.json`, `parts/<extra>_extra/` | error message with the log |
 | check | missing (source pixel not covered), duplicate (same colour drawn by two parts), mismatch, assembly MAE; z-order fixed where the source clearly shows which part is in front. Extra parts are left out of these numbers and counted separately (`extra`: size, pixels visible at rest, pixels outside the source) and framed orange in the sheet | `check.json` | z-order fix is reverted if MAE gets worse |
 | sheet | parts sheet + source + assembled | `parts_assembled.jpg` | – |
-| anim | human-style rig (`qwen_rig.py`): parts → Claude bones → 3-bone limbs, foot IK, physics, joint caps, shadows; rigid parts get one bone (no chain, no mesh blending, child of the holding hand) → Spine setup JSON → **animation plan gate** | `rig/` | exit code 3 = waiting for plan approval |
+| anim | human-style rig (`qwen_rig.py`): parts → Claude bones → 3-bone limbs, foot IK, physics, joint caps, shadows; rigid parts get one bone (no chain, no mesh blending, child of the holding hand); animal body plans from the split stage add body-plan bone rules (torso chain, pivots on the cut seams), and a body `tail` keeps a keyable root bone (only its links are physics) → Spine setup JSON → **animation plan gate** | `rig/` | exit code 3 = waiting for plan approval |
 | render | seam fill (parts grown into hidden areas where the mesh actually opens) → frames from the rig page (Playwright) → mp4 per animation, `anims3.mp4`, `anim_sheet.jpg`, gap metrics (fades ignored), Spine 4.2 JSON with animations | `*.mp4`, `rig/skeleton_anim.json` | Spine export failure does not drop the videos |
 | send | optional `SEND_HOOK <file> <caption>` | `sent.txt` | – |
 
@@ -148,6 +152,9 @@ Environment variable > `config.toml` > default. See [`config.example.toml`](conf
 | `QWEN_PAD` | `0.2` | render margin (simple rig) |
 | `QWEN_EXTRA_PARTS` | `1` | `0` = never ask for or draw extra parts (parts not visible in the source) |
 | `QWEN_EXTRA_STRENGTH` | `0.65` | how much Z-Image may redraw the mirrored / copied reference of an extra part (1 = from scratch) |
+| `QWEN_SEMANTIC_SPLIT` | `1` | `0` = no split stage (parts stay one per picked Qwen layer group). On, Claude still leaves the pick unchanged when nothing needs cutting |
+| `QWEN_SPLIT_REVIEW` | `1` | `0` = skip the one check call after the cut |
+| `QWEN_SPLIT_UNDERLAP` | `0.18` | depth of the strip painted behind each seam, × √(smaller part area), 10..64 px |
 | `QWEN_RIGID_PROPS` | `1` | `0` = no rigid props (weapons and tools then bend with the mesh like before) |
 | `SPINE_SEAM_MESH` / `SPINE_SEAM_GROW_MAX` / `SPINE_SEAM_STEP` | `1` / `16` / `2` | seam fill measures gaps on the same stretchy mesh as the rig page (`0` = old rigid estimate); grown pixels stay within this many px of the original outline; measure every n-th frame |
 | `SPINE_MESH_FIELD_BASE` | `1` | joint blending field from the original part shapes, not the seam-grown ones |
@@ -211,19 +218,23 @@ How they differ in the figure:
 ## Example: `examples/thornback`
 
 A non-human example: an original four-legged monster (side view, two curved horns, back plates, long tail), drawn with local
-Z-Image Turbo and run once (`python spine.py thornback.png --name thornback --qwen cloud`, 12 Qwen layers). The run stopped at the
-animation plan, which is **awaiting approval** (no animation keys, no GIFs yet).
+Z-Image Turbo, 12 Qwen layers from one RunPod run ($0.13). Qwen put head + torso + tail in one layer and mixed the four legs over
+four layers, so the first pass (pick only) gave a `body` with head and tail inside and 6 overlapping leg pieces. The **split** stage
+was then run on the same layers (`--from pick`, no new cloud cost): Claude cut the body at the neck and the tail root, sorted the leg
+pieces into one part per leg and merged the leg pieces that Qwen had spread over two layers. The run stopped at the animation plan,
+which is **awaiting approval** (no animation keys, no GIFs yet).
 
-| Source | Parts (assembled) | Bones |
-|---|---|---|
-| <img src="examples/thornback/source.png" height="200"> | <img src="examples/thornback/zimage/parts_assembled.jpg" height="200"> | <img src="examples/thornback/zimage/rig_bones.png" height="200"> |
+![before / after the split](examples/thornback/compare_split.jpg)
 
-| Parts | Missing | Assembly MAE | Bones | Cost | Animations |
-|---|---|---|---|---|---|
-| 6 (legs cut into 6 pieces) | 0.00 % | 0.08 | 28 (6 leg chains + IK) | $0.13 | plan awaiting approval |
+| | Parts | Head / tail / 4 legs separate | Missing | Assembly MAE | True duplicates | Bones |
+|---|---|---|---|---|---|---|
+| before (pick only) | 6 | no / no / no (6 leg pieces) | 0.00 % | 0.08 | 1 pair (40,386 px) | 27 + root |
+| **after (pick + split)** | **8** | **yes / yes / yes** | 0.00 % | 0.02 | 0 | 26 + root (tail root keyable, legs 3 bones + IK) |
 
-Limit shown honestly: the legs became separate bones and pieces, but not one clean part per leg (Qwen returned the front pair and
-back pair mixed), and head and tail stay inside `body`. Details: [`examples/thornback`](examples/thornback).
+No boundary model was used for the cut. The neck under the head and the hip under the tail root are painted (seam strips).
+Still rough: 3.1 % of the source (the tail underside, only in a skipped ghost layer) goes to the nearest part, and the seam strips
+are a plain own-colour fill. Details, the cut images and the animation plan:
+[`examples/thornback`](examples/thornback).
 
 ## How it compares
 
@@ -262,7 +273,10 @@ layer model. None of these were run side by side on the same image, so this tabl
   the default strength) and a part drawn without a reference may not match the intended piece; check `parts_assembled.jpg`.
 - Thin gaps can still open where a cape edge meets a moving leg; seam fill grows parts at most 16 px from their outline.
 - The animation plan must be approved by a person before keys are made (by design).
-- Each image calls Claude about 3–6 times (read, pick, bones + bone check, later animation).
+- The split stage places cut lines from coordinates Claude reads on a grid, so a cut can sit a few pixels off the ideal neck or
+  tail root; without the boundary model the border inside one connected piece follows source colour edges (watershed), not a
+  learned boundary. Claude checks the cut once; check `split/result_*.png`.
+- Each image calls Claude about 5–8 times (read, pick, split + split check, bones + bone check, later animation).
 
 ## Cost and time (measured on the example, 2026-12-03)
 
@@ -272,10 +286,11 @@ layer model. None of these were run side by side on the same image, so this tabl
 | count (boundary model, RTX 3070) | 10 s | – |
 | qwen, 11 layers (RunPod 4090 secure, incl. pod start, pip, model download) | 10 min (Qwen itself 5.3 min) | **$0.14** (free on your own 16 GB+ GPU, not timed yet) |
 | pick (Claude) | 92 s | subscription |
+| split + split check (Claude, 2 calls; thornback) | 71 s | subscription |
 | fill (Z-Image Turbo, RTX 3070, incl. ~3 min model load) | 4.2 min | – |
 | check + sheet | 6 s | – |
 | rig: bones + bone check (Claude, 2 calls), caps, shadows, Spine setup JSON | 72 s | subscription |
-| **total to the animation plan** | **about 17 min** | **$0.14** + 4 Claude calls |
+| **total to the animation plan** | **about 17 min** (+ about 1 min for split) | **$0.14** + 4 Claude calls (6 with split) |
 
 With `QWEN_FILL=gpt` add about $0.04 per GPT call (low quality, 1024 px): 14 calls = $0.61 on the example, no extra pod time.
 

@@ -25,6 +25,10 @@ qwen_fill = "zimage"
 qwen_layers_auto = "0"
 boundary_model = ""
 
+# Semantic split after Qwen: Claude cuts parts that hold several body regions (head + torso + tail, mixed legs) into one part
+# per region (no boundary model needed). "0" turns the stage off. Claude leaves the parts unchanged when nothing needs cutting.
+qwen_semantic_split = "1"
+
 # Optional LoRA for the Z-Image inpaint (not shipped). Empty/off = base Z-Image Turbo.
 zfill_lora = ""
 

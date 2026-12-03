@@ -1,98 +1,445 @@
 {
  "skip": [
   {
+   "layer": 0,
+   "why": "흰 안개 덩어리(머리·몸통 자리를 덮는 흐린 막)가 대부분이다. 꼬리 아래 크림색 띠는 레이어 6에도 있어서 빼도 빠지는 부위가 없다"
+  },
+  {
    "layer": 7,
-   "why": "두 뿔과 몸 일부가 흐린 회색 유령처럼 겹친 막 레이어다. 뿔은 6·10번에 제대로 들어 있어 쓰지 않는다."
+   "why": "뿔 두 개의 흐린 잔상, 회색 안개, 흐린 다리 조각만 있는 흐린 막 레이어다. 뿔은 레이어 10과 6에 있다"
   },
   {
    "layer": 11,
-   "why": "몸 전체가 흐린 회색 실루엣이고 머리에는 눈 구멍이 뚫려 있다. 이 레이어를 넣으면 조립했을 때 실루엣이 비쳐 보인다."
+   "why": "몸 전체가 회색 안개로 칠해진 실루엣·바탕 덩어리 레이어다"
   }
  ],
  "parts": [
   {
-   "name": "back_spikes",
-   "ko": "등·꼬리 가시판",
-   "layers": [
-    8,
-    9
-   ],
-   "pieces": [],
-   "z": 0,
-   "keep": "All purple dorsal spike plates: the large front plates rising behind the shoulders and mid-back (top center), the smaller plates running down the rear back, and the row of small serrated purple spikes along the top edge of the tail out to the tail tip (right). Flat violet-purple paint with slightly lighter top faces and soft darker purple shading at the base.",
-   "complete": "Fill the base of every spike plate down below the back and tail outline (normally hidden behind the body) with the same purple, so no gap shows when the body breathes or the tail swings.",
-   "erase": "Faint grey hoof shadow blobs near the bottom of layers 8 and 9.",
-   "not_draw": "body, head, horns, tail skin, legs, belly_plates"
-  },
-  {
-   "name": "far_horn",
-   "ko": "뒤쪽 뿔",
-   "layers": [
-    6
-   ],
-   "pieces": [],
-   "z": 1,
-   "keep": "The far (left) curved horn at the top left of the head, tan-beige with darker tan ring grooves and a pale tip, curving up and back.",
-   "complete": "Complete the horn base down into the skull where the head covers it, in the same tan-beige horn material.",
-   "erase": "Small orange belly fleck, beige tail underside sliver and grey hoof shadow blobs also present in layer 6.",
-   "not_draw": "near horn, head, body, tail, legs, belly_plates"
-  },
-  {
-   "name": "legs_far",
-   "ko": "뒤쪽 다리 둘(앞·뒤)",
+   "name": "leg_back_far",
+   "ko": "먼 뒷다리",
    "layers": [
     1,
     2,
     3
    ],
    "pieces": [],
-   "z": 2,
-   "keep": "The two far-side legs in darker shaded teal: the far front leg (left, under the chest) and the far hind leg (center right, between the near legs), each with two rounded dark brown-black hoof toes at the bottom.",
-   "complete": "Extend both far legs' tops up under the body and belly in the same dark teal so the joints stay covered when the legs rotate; complete the parts of the far hind leg hidden behind the near front and near hind legs.",
-   "erase": "The near hind leg fragment at the right side of layer 3, blurred edges and white haze on the leg tops.",
-   "not_draw": "legs_near, body, belly_plates, tail, head"
+   "keep": "dark shaded teal far hind leg with two dark brown claws",
+   "complete": "the top of the leg continues up under the belly",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "far_legs",
+     2
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 0
   },
   {
-   "name": "body",
-   "ko": "몸통(머리·앞뿔·꼬리 포함)",
+   "name": "leg_front_far",
+   "ko": "먼 앞다리",
+   "layers": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "pieces": [],
+   "keep": "dark shaded teal far front leg with two dark brown claws",
+   "complete": "the top of the leg continues up under the chest",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "far_legs",
+     1
+    ],
+    [
+     "near_legs",
+     2
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 1
+  },
+  {
+   "name": "back_plates",
+   "ko": "등 가시판",
+   "layers": [
+    8,
+    9
+   ],
+   "pieces": [],
+   "keep": "row of flat violet-purple triangular plates from behind the neck along the back",
+   "complete": "the plate bases continue down behind the torso's back line",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "back_plates",
+     1
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 2
+  },
+  {
+   "name": "tail",
+   "ko": "꼬리",
+   "layers": [
+    5,
+    6,
+    8,
+    9,
+    10
+   ],
+   "pieces": [],
+   "keep": "long tapering teal tail with cream underside and a row of purple triangular plates along its top",
+   "complete": "the tail root continues under the torso's hip",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "body",
+     3
+    ],
+    [
+     "back_plates",
+     2
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 3,
+   "joint": {
+    "parent": "torso",
+    "at": [
+     807.8,
+     427.9
+    ]
+   }
+  },
+  {
+   "name": "torso",
+   "ko": "몸통",
+   "layers": [
+    5,
+    6,
+    10
+   ],
+   "pieces": [],
+   "keep": "teal torso and neck with purple spots, orange chest and belly, purple-patched hind thigh",
+   "complete": "the neck continues under the head and the hip continues behind the tail root; shoulder and hip skin continues where legs overlap",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "body",
+     2
+    ]
+   ],
+   "attach": null,
+   "z_pick": null,
+   "z": 4
+  },
+  {
+   "name": "head",
+   "ko": "머리",
+   "layers": [
+    5,
+    6,
+    10
+   ],
+   "pieces": [],
+   "keep": "teal horned head with bright yellow eyes, small nostril, frowning mouth, a tan far horn and a cream near horn, dark ear slit",
+   "complete": "the back of the head and upper neck continue a little under the torso seam",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "body",
+     1
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 5,
+   "joint": {
+    "parent": "torso",
+    "at": [
+     224.1,
+     223.3
+    ]
+   }
+  },
+  {
+   "name": "leg_back_near",
+   "ko": "가까운 뒷다리",
+   "layers": [
+    1,
+    2,
+    3,
+    4,
+    8,
+    9
+   ],
+   "pieces": [],
+   "keep": "teal near hind leg with dark blue shading stripe and dark claws",
+   "complete": "the top of the leg continues up under the purple-patched thigh",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "back_plates",
+     3
+    ],
+    [
+     "far_legs",
+     3
+    ],
+    [
+     "near_legs",
+     3
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 6
+  },
+  {
+   "name": "leg_front_near",
+   "ko": "가까운 앞다리",
+   "layers": [
+    4,
+    5,
+    6,
+    10
+   ],
+   "pieces": [],
+   "keep": "big light teal near front leg column with dark claws",
+   "complete": "the top of the leg continues up into the shoulder under the torso",
+   "erase": "",
+   "not_draw": "",
+   "rigid": false,
+   "split_of": [
+    [
+     "body",
+     4
+    ],
+    [
+     "near_legs",
+     1
+    ]
+   ],
+   "attach": "torso",
+   "z_pick": null,
+   "z": 7
+  }
+ ],
+ "extra": [],
+ "notes": "경계 조각 그림(pieces_overview.png)이 없어서 레이어를 나눠 쓰지 않았다. 레이어 4에 섞인 먼 앞다리, 레이어 5·6의 흐린 발톱 잔상(먼 쪽 발톱이 body로 갈 수 있음), 머리·몸통·꼬리는 다음 의미 자르기 단계에서 나눠야 한다",
+ "split_groups": {
+  "body": {
    "layers": [
     10,
-    0
+    5,
+    6
    ],
    "pieces": [],
-   "z": 3,
-   "keep": "Teal-green torso with darker purple-navy spots and stripes on the back, the head on the left with the cream near horn (top left), yellow eye with black pupil, the small ear fin, nostril and frowning mouth line, the long teal tail to the right with its beige-tan underside strip, and the dark blue patch on the hind thigh. Smooth flat teal skin with soft darker teal shading underneath.",
-   "complete": "Fill the belly underside and leg sockets where the legs and orange belly plates cover the body with smooth teal skin, so nothing is empty when the legs and belly move.",
-   "erase": "The white cloudy haze blob from layer 0 over the head and chest area, and blurred fading at the lower belly edge.",
-   "not_draw": "back_spikes, far_horn, legs_far, legs_near, belly_plates"
+   "z": 2,
+   "into": [
+    "head",
+    "torso",
+    "tail",
+    "leg_front_near"
+   ],
+   "labels": "split/body.png",
+   "cuts": [
+    [
+     [
+      265.0,
+      80.0
+     ],
+     [
+      240.0,
+      200.0
+     ],
+     [
+      190.0,
+      300.0
+     ],
+     [
+      160.0,
+      350.0
+     ]
+    ],
+    [
+     [
+      840.0,
+      200.0
+     ],
+     [
+      830.0,
+      260.0
+     ],
+     [
+      790.0,
+      560.0
+     ]
+    ]
+   ],
+   "px": {
+    "head": 48226,
+    "torso": 174205,
+    "tail": 18004,
+    "leg_front_near": 1361
+   },
+   "why": "머리·몸통·꼬리가 한 덩어리라 목과 꼬리 뿌리에서 자르고, 섬 2(가까운 앞다리 발톱 조각)는 그 다리로 보낸다",
+   "dropped_px": 0,
+   "seams": [
+    {
+     "a": "head",
+     "b": "torso",
+     "back": "torso",
+     "front": "head",
+     "at": [
+      224.1,
+      223.3
+     ],
+     "len_px": 215,
+     "underlap_px": 9139,
+     "depth": 39
+    },
+    {
+     "a": "torso",
+     "b": "tail",
+     "back": "tail",
+     "front": "torso",
+     "at": [
+      807.8,
+      427.9
+     ],
+     "len_px": 192,
+     "underlap_px": 5054,
+     "depth": 24
+    }
+   ]
   },
-  {
-   "name": "belly_plates",
-   "ko": "가슴·배 주황 판",
+  "back_plates": {
    "layers": [
-    5
+    8,
+    9
    ],
    "pieces": [],
-   "z": 4,
-   "keep": "The orange-peach segmented chest plates under the neck (left center) and the orange belly band under the torso (center), light peach with warmer orange shading and thin plate seam lines.",
-   "complete": "Extend the top edge of the chest plates slightly under the neck and the belly band under the near front leg, where the leg covers it, in the same orange-peach.",
-   "erase": "Grey hoof shadow blobs along the bottom of layer 5.",
-   "not_draw": "body, legs_near, legs_far, head"
+   "z": 0,
+   "into": [
+    "back_plates",
+    "tail",
+    "leg_back_near"
+   ],
+   "labels": "split/back_plates.png",
+   "cuts": [
+    [
+     [
+      860.0,
+      60.0
+     ],
+     [
+      830.0,
+      260.0
+     ],
+     [
+      790.0,
+      560.0
+     ]
+    ]
+   ],
+   "px": {
+    "back_plates": 32709,
+    "tail": 3546,
+    "leg_back_near": 1035
+   },
+   "why": "꼬리 위 가시판은 꼬리와 함께 휘둘러야 하므로 꼬리 뿌리에서 잘라 꼬리로 보내고, 섬 3(가까운 뒷다리 발톱 조각)은 그 다리로 보낸다",
+   "dropped_px": 0,
+   "notes": [
+    "point [880, 300] of #2 is outside the part"
+   ],
+   "seams": [
+    {
+     "a": "back_plates",
+     "b": "tail",
+     "back": "back_plates",
+     "front": "tail",
+     "at": [
+      822.0,
+      321.3
+     ],
+     "len_px": 20,
+     "underlap_px": 144,
+     "depth": 10
+    }
+   ]
   },
-  {
-   "name": "legs_near",
-   "ko": "앞쪽 다리(앞·뒤)",
+  "far_legs": {
+   "layers": [
+    1,
+    2,
+    3
+   ],
+   "pieces": [],
+   "z": 1,
+   "into": [
+    "leg_front_far",
+    "leg_back_far",
+    "leg_back_near"
+   ],
+   "labels": "split/far_legs.png",
+   "cuts": [],
+   "px": {
+    "leg_front_far": 35261,
+    "leg_back_far": 28112,
+    "leg_back_near": 14864
+   },
+   "why": "먼 앞다리와 먼 뒷다리가 한 파츠에 있고, 섬 3은 가까운 뒷다리 아랫부분이다",
+   "dropped_px": 0,
+   "seams": []
+  },
+  "near_legs": {
    "layers": [
     4
    ],
    "pieces": [],
-   "z": 5,
-   "keep": "The near front leg (center left, light bright teal, long rounded upper arm rising over the chest, small dark dot near the bottom), the near hind leg (right, teal thigh with the dark blue patch edge) and the dark teal front leg on the far left, each with two dark navy-black hoof toes. Smooth teal skin with soft shading.",
-   "complete": "Round off the tops of the legs where they join the body so the shoulder and hip stay covered when they rotate.",
-   "erase": "Stray thin spike shape at the top of the near hind leg and soft haze at the leg edges.",
-   "not_draw": "body, belly_plates, legs_far, tail, back_spikes"
+   "z": 3,
+   "into": [
+    "leg_front_near",
+    "leg_front_far",
+    "leg_back_near"
+   ],
+   "labels": "split/near_legs.png",
+   "cuts": [],
+   "px": {
+    "leg_front_near": 57362,
+    "leg_front_far": 37965,
+    "leg_back_near": 26489
+   },
+   "why": "가까운 앞다리·가까운 뒷다리와 섞여 든 먼 앞다리(섬 2)를 다리별로 나눠 같은 이름 파츠와 합친다",
+   "dropped_px": 0,
+   "seams": []
   }
- ],
- "notes": "bcount/pieces_overview.png가 없고 boundary_count.json에도 조각 정보가 없다. 그래서 레이어를 나눠 쓰지 못해 머리·꼬리를 몸통에서, 네 다리를 하나씩 떼지 못했다. 이번에는 겹치는 레이어끼리 묶어 6파츠로 잡았다. legs_near가 뒤쪽 앞다리(맨 왼쪽)까지 가지고 가는 것도 이 때문이다. 경계 조각을 만든 뒤 다시 돌리면 10번 레이어에서 머리·꼬리를, 4번 레이어에서 다리 셋을 pieces로 나눌 수 있다.",
+ },
+ "split_done": true,
+ "body_plan": "quadruped",
+ "split_notes": "먼 앞다리(far_legs 섬1+near_legs 섬2)와 가까운 뒷다리(far_legs 섬3+near_legs 섬3+back_plates 섬3)는 같은 이름으로 합쳐지고, 꼬리 위 가시판은 꼬리에 붙여 함께 휘두른다",
  "zorder_done": true
 }

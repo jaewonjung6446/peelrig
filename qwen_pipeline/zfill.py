@@ -10,6 +10,9 @@ GPT 보정(qwen_pipeline st_gpt) 대신. settings.IMG_PY 파이썬(torch·diffus
   3. 큐웬이 그려 둔 가려진 곳 = cov 중 앞 파츠가 차지한 곳, 원화 실루엣(3px 넓힘) 안만(밖은 실루엣·막이라 버림).
   4. 모자란 곳(need) = (보이는 곳 ∪ 큐웬 가려진 곳)을 닫기(반지름 = 파츠 크기의 12%, 9~61px)로 이은 모양 중 앞 파츠 밑이고 아직 빈 곳.
      파츠의 0.5% 또는 40px 미만이면 안 채움.
+  4b. 의미 자르기(split 단계)로 나뉜 파츠: 덮는 곳 = 원래 파츠 덮는 곳 중 제 라벨(split/<원래 파츠>.png). 이음매 뒤쪽
+     띠(split/under_<이름>.png, 앞 부위 밑으로 이어질 곳)도 모자란 곳에 넣어 채움 — 목 안쪽·꼬리 뿌리가 비지 않게.
+     Z-Image 가 띠를 절반도 못 칠하면(흰 바탕으로 이어 그림) 띠 전체를 그 파츠 자기 결(bodyplan.own_fill)로.
   5. need 만 Z-Image 터보 인페인트(4비트, 9걸음, 1024 쪽, 파츠 LoRA 있으면 씀) → 거의 흰 곳은 투명, 나머지 불투명.
      그 위에 다시 보이는 곳 원화를 얹음. 채운 넓이는 zfill.json 에 파츠마다(need_px·filled_px·filled_ratio).
 
@@ -147,7 +150,12 @@ def build(R, only=None, seed=0, dry=False):
     if pieces is not None and pieces.shape != (H, W):
         log("조각 크기가 원화와 달라 안 씀")
         pieces = None
-    cov, lay, split_log = coverage(R, parts, (H, W), pieces)
+    groups = pick.get("split_groups") or {}
+    if groups:   # 12-03 의미 자르기: 원래 파츠로 덮은 뒤 라벨로 나눔
+        import semantic_split
+        cov, lay, split_log = semantic_split.split_coverage(R, parts, groups, lambda ps: coverage(R, ps, (H, W), pieces))
+    else:
+        cov, lay, split_log = coverage(R, parts, (H, W), pieces)
     # 보이는 곳 주인: z 큰 쪽이 앞
     owner = np.full((H, W), -1, np.int32)
     for k, p in enumerate(parts):
@@ -176,10 +184,17 @@ def build(R, only=None, seed=0, dry=False):
         r = int(np.clip(0.12 * np.sqrt(max(n_have, 1)), 9, 61))
         ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
         shape = cv2.morphologyEx(have.astype(np.uint8), cv2.MORPH_CLOSE, ker) > 0
+        uf = R / "split" / f"under_{name}.png"
+        n_under = 0
+        if p.get("split_of") and uf.exists():   # 이음매 뒤쪽 띠: 앞 부위 밑으로 이어 그림
+            under = np.array(Image.open(uf).convert("L")) > 127
+            if under.shape == shape.shape:
+                n_under = int((under & front & ~have).sum())
+                shape |= under
         need = shape & front & ~have
         n_need = int(need.sum())
         info = {"z": k, "vis_px": int(vis.sum()), "qwen_hidden_px": int(qhid.sum()), "close_r": r, "need_px": n_need,
-                "filled_px": 0, "sec": 0}
+                "filled_px": 0, "sec": 0, **({"seam_underlap_px": n_under} if n_under else {})}
         do_fill = n_need >= max(40, 0.005 * n_have) and (not only or name in only) and n_have > 0
         if do_fill and not dry:
             t = time.time()
@@ -190,6 +205,26 @@ def build(R, only=None, seed=0, dry=False):
         elif n_need:
             info["skipped"] = ("작음" if n_need < max(40, 0.005 * n_have) else ("only 밖" if only and name not in only else "dry"))
         out[vis] = src[vis]                                   # 원화 우선
+        if n_under and not dry and (not only or name in only):
+            # 이음매 뒤쪽 띠 중 Z-Image 가 바탕(흰색)으로 그려 비운 곳은 이 파츠 자기 결(선 뺀 제 색, 흐림)로 메움 —
+            # 12-03 thornback: 목 아래 띠 9,139px 중 Z-Image 가 칠한 곳 260px 뿐(띠가 칸 가장자리 흰 바탕과 이어져 바탕으로 이어 그림)
+            band = under & front
+            left = band & (out[..., 3] == 0)
+            if left.sum() > 0.5 * band.sum():   # Z-Image 가 띠 절반도 못 칠했으면 띠 전체를 자기 결로 (드문드문 흰 획이 남지 않게)
+                left = band
+            if left.any():
+                try:
+                    import bodyplan
+                    L2 = out.copy()
+                    L2[left, 3] = 0
+                    L2[L2[..., :3].min(-1) > 225, 3] = 0   # 거의 흰 곳(채우기가 남긴 흰 획·하이라이트)은 결 표본에서 뺌
+                    col = bodyplan.own_fill(L2, left, r_sigma=6.0)
+                    if col is not None:
+                        out[left, :3] = col.astype(np.uint8)
+                        out[left, 3] = 255
+                        info["seam_own_fill_px"] = int(left.sum())
+                except Exception as e:  # noqa: BLE001
+                    log(f"  {name}: 이음매 자기 결 채우기 실패 {e!r}")
         tot = int((out[..., 3] > 0).sum())
         info["total_px"] = tot
         info["filled_ratio"] = round(info["filled_px"] / max(tot, 1), 4)

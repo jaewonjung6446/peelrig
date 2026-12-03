@@ -5,6 +5,9 @@ Stages (results stay in <RUNS_DIR>/<run>/ and existing results are skipped, so a
   count    (QWEN_LAYERS_AUTO=1) boundary model decides the layer count 4..12                                bcount/
   qwen     Qwen-Image-Layered on your GPU or a rented cloud GPU (qwen-batch, QWEN_RUNNER)                                           qwen/layer_*.png, qwen_sheet.jpg
   pick     Claude picks the layers to use as parts, names them, sets z order                                pick.json
+  split    Claude cuts parts that hold several body regions (head + torso + tail in one Qwen layer, legs spread over
+           layers) into one part per region: island numbers / points / cut lines (or boundary pieces), seam underlap
+           for the fill, joint hints for the rig (QWEN_SEMANTIC_SPLIT=0 turns it off)               split/, pick.json
   gpt      fill hidden areas: QWEN_FILL=zimage (default, local Z-Image Turbo inpaint) or QWEN_FILL=gpt (OpenAI API)
   check    metrics (missing / duplicate / mismatch / MAE) + z-order fix                                    check.json
   sheet    parts sheet + source | assembled in one image                                                   parts_assembled.jpg
@@ -44,6 +47,7 @@ ROOT = PIPE.parent / "rigkit"                         # rig / animation helpers 
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(PIPE))
 import settings  # noqa: E402
+import semantic_split  # noqa: E402
 
 RUNS = settings.RUNS
 CLAUDE_MODEL = settings.CLAUDE_MODEL
@@ -58,7 +62,7 @@ QWEN_LOCAL_OFFLOAD = (os.environ.get("QWEN_LOCAL_OFFLOAD") or settings.get("QWEN
 QWEN_LOCAL_MIN_VRAM = float(os.environ.get("QWEN_LOCAL_MIN_VRAM") or settings.get("QWEN_LOCAL_MIN_VRAM", "16"))
 FPS = 24
 FF = settings.FFMPEG
-STAGES = ["read", "count", "qwen", "pick", "gpt", "check", "sheet", "anim", "render", "send"]
+STAGES = ["read", "count", "qwen", "pick", "split", "gpt", "check", "sheet", "anim", "render", "send"]
 
 # 11-30 사용자 "경계모델로 레이어 갯수를 선 분석 → 큐웬 분절 → zimage로 파츠 부족한 부분 → 클로드로 리깅·애니" (경계 흐름, 기본 끔)
 #   QWEN_LAYERS_AUTO=1 : count 단계에서 경계 모델(boundary_count.py)이 레이어 수(4~12)를 정해 bcount/boundary_count.json → 큐웬이 그 수로
@@ -574,6 +578,15 @@ PICK_KEEP_BG = """
 """
 
 
+# 12-03: 큐웬 뒤 의미 자르기(split 단계)가 있으면 pick 은 레이어 고르기에 집중
+PICK_SPLIT_NOTE = """
+
+[다음 단계: 의미 자르기]
+이 다음 split 단계에서 한 파츠에 붙은 여러 몸 부위(머리+몸통+꼬리, 다리 여럿)를 부위별로 따로 자른다(섬 번호·자르는 선).
+그래서 여기서 레이어가 부위별로 안 나뉘어 있으면 억지로 나누지 말고, 같은 레이어(들)를 한 파츠로 두고 ko·keep 에 무엇이 들었는지 적는다.
+"""
+
+
 def shared_without_pieces(parts):
     use = {}
     for p in parts:
@@ -610,6 +623,8 @@ def st_pick(R):
         pr += PICK_ZIMAGE.format(pieces=(R / "bcount" / "pieces_overview.png").resolve())
     if os.environ.get("QWEN_KEEP_BG", "0") == "1":   # 카드 일러스트처럼 배경도 파츠로 살림 (기본 끔)
         pr += PICK_KEEP_BG
+    if semantic_split.on() and not (R / "bcount" / "pieces.npy").exists():   # 경계 조각이 있으면 pick 이 조각으로 나눔
+        pr += PICK_SPLIT_NOTE
     if (R / "pick_extra.txt").exists():   # 11-30: 고른 결과를 보고 고치라고 덧붙이는 말(다시 고르기 때)
         pr += "\n\n[고치기 지시]\n" + (R / "pick_extra.txt").read_text(encoding="utf-8")
     rec = ask_claude(pr, R, "pick")
@@ -633,6 +648,29 @@ def st_pick(R):
     rec["parts"] = sorted(parts + extras, key=lambda p: p.get("z", 0))
     jwrite(out, rec)
     return rec
+
+
+# ───────────────────────── 3b. split (의미 자르기, 12-03) ─────────────────────────
+def st_split(R):
+    """큐웬 레이어로 고른 파츠 중 여러 몸 부위가 붙은 것을 클로드가 부위별로 자름 (semantic_split.py). 결과는 pick.json 에 반영,
+    원래 pick 은 pick_nosplit.json. 끄기 QWEN_SEMANTIC_SPLIT=0."""
+    pick = jread(R / "pick.json")
+    if pick.get("split_done"):
+        return pick
+    if not semantic_split.on():
+        return pick
+    jwrite(R / "pick_nosplit.json", pick)
+    pf = R / "bcount" / "pieces.npy"
+    src = load_rgba(R / "source.png")
+    pieces = None
+    if pf.exists():
+        pieces = np.load(pf).astype(np.int32)
+        if pieces.shape != src.shape[:2]:
+            pieces = None
+    new = semantic_split.run(R, pick, lambda pr, tag: ask_claude(pr, R, tag), src, font, pieces=pieces,
+                             pieces_png=R / "bcount" / "pieces_overview.png", log=lambda *a: log(*a))
+    jwrite(R / "pick.json", new)
+    return new
 
 
 # ───────────────────────── 4. gpt ─────────────────────────
@@ -672,7 +710,11 @@ def part_input(R, p, src):
     acc = Image.new("RGBA", (src.shape[1], src.shape[0]), (0, 0, 0, 0))
     for i in p["layers"]:
         acc.alpha_composite(Image.open(R / "qwen" / f"layer_{int(i)}_up.png").convert("RGBA"))
-    return np.array(acc)
+    a = np.array(acc)
+    lm = semantic_split.label_mask(R, p, src.shape[:2])   # 의미 자르기로 나뉜 파츠는 제 몫만
+    if lm is not None:
+        a[~lm, 3] = 0
+    return a
 
 
 def gpt_call(R, name, prompt, img2, tag):
@@ -1532,6 +1574,12 @@ def run_one(name, src=None, layers_from=None, start="read", stop="render", send=
                     (R / f).rename(R / f"{f}.old_{time.strftime('%H%M%S')}")
             if st == "gpt" and FILL == "zimage" and (R / "zfill.json").exists():
                 (R / "zfill.json").rename(R / f"zfill.json.old_{time.strftime('%H%M%S')}")
+            if st == "split" and (R / "pick_nosplit.json").exists() and start == "split":
+                (R / "pick.json").write_text((R / "pick_nosplit.json").read_text(encoding="utf-8"), encoding="utf-8")   # 자르기 전 pick 으로
+            if st in ("pick", "split") and (R / "split").exists():
+                (R / "split").rename(R / f"split.old_{time.strftime('%H%M%S')}")
+            if st == "pick" and (R / "pick_nosplit.json").exists():
+                (R / "pick_nosplit.json").rename(R / f"pick_nosplit.json.old_{time.strftime('%H%M%S')}")
             if st == "count" and (R / "bcount").exists():
                 (R / "bcount").rename(R / f"bcount.old_{time.strftime('%H%M%S')}")
             if st == "gpt" and (R / "parts").exists():
@@ -1551,6 +1599,8 @@ def run_one(name, src=None, layers_from=None, start="read", stop="render", send=
             st_qwen(R, job, layers_from)
         elif st == "pick":
             st_pick(R)
+        elif st == "split":
+            st_split(R)
         elif st == "gpt":
             st_zfill(R) if FILL == "zimage" else st_gpt(R)
         elif st == "check":

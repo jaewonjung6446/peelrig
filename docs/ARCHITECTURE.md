@@ -3,10 +3,11 @@
 ```
 spine.py                  short commands: `spine.py image.png`, `spine.py approve <name>`, `spine.py plan image.png`, `spine.py web`
 qwen_pipeline/            stage driver and the Qwen-specific steps
-  qwen_pipeline.py        run / qwen-batch / plan / all / estimate; stages read → count → qwen → pick → gpt(fill) → check → sheet → anim → render → send
+  qwen_pipeline.py        run / qwen-batch / plan / all / estimate; stages read → count → qwen → pick → split → gpt(fill) → check → sheet → anim → render → send
   boundary_count.py       count: boundary map → piece tree → layer count (needs BOUNDARY_MODEL)
   qwen_cloud_run.py       runs ON the cloud pod: Qwen-Image-Layered 4-bit, writes layer_<i>.png
   cloud_gpu.py            RunPod helper: up / push / run / pull / down, idle guard (auto delete)
+  semantic_split.py       split: Claude cuts parts that hold several body regions (head + torso + tail, mixed legs) into one part per region
   zfill.py                fill: parts = chosen Qwen layers + source pixels, hidden gaps inpainted with Z-Image Turbo
   zorder.py               z-order fix: in every overlap, the part whose colours match the source goes in front
   qwen_rig.py             anim/render: human-style rig on the parts (prep → rig → skeleton → anim (plan gate) → seam → render)
@@ -35,7 +36,8 @@ rigkit/                   rig and animation helpers (trimmed from a larger spine
 | count | source.png | bcount/boundary_count.json, boundary_count.jpg, pieces.npy, pieces_overview.png | local GPU (IMG_PY) |
 | qwen | source.png, read.json caption | qwen/layer_<i>.png, layer_<i>_up.png, qwen_sheet.jpg, cloud_cost.json | RunPod GPU |
 | pick | source, qwen sheet, layers, pieces overview | pick.json (parts: name, layers, z, keep/complete, pieces) | Claude CLI |
-| gpt (fill) | pick.json, layers, pieces.npy | parts/<part>.png, zfill.json, parts/<part>_zfill/ (canvas, mask, raw) | local GPU (Z-Image) or OpenAI |
+| split | pick.json, layers, (pieces.npy) | pick.json (cut parts replaced, `split_groups`, `body_plan`), pick_nosplit.json, split/ (view_*, result_*, <part>.png label maps, under_*.png, split.json, parts_after_split.png) | Claude CLI + CPU |
+| gpt (fill) | pick.json, layers, pieces.npy, split/ label maps and underlap strips | parts/<part>.png, zfill.json, parts/<part>_zfill/ (canvas, mask, raw) | local GPU (Z-Image) or OpenAI |
 | check | parts | check.json (missing, mismatch, duplicates, MAE, z-order) | CPU |
 | sheet | parts | parts_assembled.jpg | CPU |
 | anim | parts, pick.json | rig/ (layout.json, plan.json, rig_bones.json, rig_bones.png, rig_project.json, spine/skeleton.json, anim_plan.json) | Claude CLI + local (Playwright) |
@@ -57,6 +59,40 @@ then run `python spine.py approve <name>` (or `python qwen_pipeline/qwen_pipelin
 3. Hidden pixels Qwen already painted are kept only inside the source silhouette.
 4. Missing area = closing of (visible ∪ Qwen hidden) that lies under a front part and is still empty → Z-Image Turbo inpaint
    (4-bit, 9 steps). Near-white connected to the canvas border becomes transparent; small loose islands are removed.
+
+## Semantic split (2026-12-03)
+
+Qwen-Image-Layered separates by colour and depth, not by body region. On the four-legged `thornback` one layer held head + torso +
+tail and the four legs were spread over four layers with near and far pieces mixed; 8 layers merged legs and tail into the body,
+12 layers only added ghost layers. So the layer count is not the lever; a step after Qwen decides the body regions.
+
+1. **Ask.** `semantic_split.build_prompt` draws `split/view_<part>.png` for every picked part: the source faded, the part's Qwen
+   layers on top, every connected piece ("island") outlined and numbered, a grid in source pixels. Claude answers per part to cut:
+   new part names, seeds (island numbers, points `[x, y]`, or boundary piece ids when `bcount/pieces.npy` exists), cut polylines
+   across continuous flesh (neck, tail root), junk islands to drop, a back-to-front order of all parts, and the body plan.
+   An empty `split` list means nothing changes.
+2. **Cut** (`compute_labels`, numpy + OpenCV only, no boundary model needed). Cut lines are extended along their end segments
+   until they leave the part, drawn 3 px thick, and the part mask minus the lines falls into connected pieces. A piece with point
+   or piece seeds of one new part goes to it; with seeds of several new parts it is divided by a marker watershed on the source
+   colours (borders follow drawn outlines); a piece without them takes the owner of the island it lies in; the cut lines and
+   leftovers go to the nearest label. A new part that gets almost nothing is merged back and reported as a failure.
+3. **Check.** Claude sees `split/result_<part>.png` (regions tinted, real cut lines in red) and the failures, answers ok or one
+   corrected answer (`QWEN_SPLIT_REVIEW=0` skips this).
+4. **Apply.** The same new name in two cut parts merges them (one leg spread over two Qwen layers). `pick.json` gets the new
+   parts (`split_of: [[original part, label]]`, `layers` = union, `joint`), `split_groups` (original layers / pieces / z, label
+   map path, cut lines, seams) and `body_plan`; the original pick stays in `pick_nosplit.json` (`--from split` starts from it).
+   Generated extra parts keep their place in the order and are re-attached to the biggest new part when their reference was cut.
+5. **Fill.** `zfill` covers a cut part as before (whole layers / boundary pieces) and then keeps the pixels with its label
+   (`split_coverage`). At every seam the part further back gets an underlap strip (`split/under_<name>.png`,
+   `QWEN_SPLIT_UNDERLAP` × √area, 10..64 px) reaching under the front part; it joins the area Z-Image inpaints. Z-Image tends to
+   continue the white background there, so when it paints less than half of the strip, the whole strip is filled with the part's
+   own colour instead (`bodyplan.own_fill`: nearest own colour without line pixels and near-white, blurred). Either way the neck
+   under the head or the hip under the tail root is painted when the front part rotates (`zfill.json`: `seam_underlap_px`,
+   `seam_own_fill_px`).
+6. **Rig.** `qwen_rig.prep` passes the seam centre as the pivot hint of the cut-off part and a `joints` list to the bone prompt;
+   an animal body plan (quadruped, multileg, serpent, bird) turns on the body-plan bone rules (`bodyplan.RIG_RULES`: spine chain on
+   the torso, ball-joint pivots at seams). In `human_rig` a body tail (`tail`, not ponytail / coat tail) keeps a keyable root bone
+   and only its two links are physics (`PHYS["tail"]`), so a tail swipe can be animated; legs are one-image limbs with 3 bones + IK.
 
 ## Rigid props, extra parts, seam fill (2026-12-03)
 

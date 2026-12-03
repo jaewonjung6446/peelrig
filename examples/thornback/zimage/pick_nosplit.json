@@ -1,0 +1,81 @@
+{
+ "skip": [
+  {
+   "layer": 0,
+   "why": "흰 안개 덩어리(머리·몸통 자리를 덮는 흐린 막)가 대부분이다. 꼬리 아래 크림색 띠는 레이어 6에도 있어서 빼도 빠지는 부위가 없다"
+  },
+  {
+   "layer": 7,
+   "why": "뿔 두 개의 흐린 잔상, 회색 안개, 흐린 다리 조각만 있는 흐린 막 레이어다. 뿔은 레이어 10과 6에 있다"
+  },
+  {
+   "layer": 11,
+   "why": "몸 전체가 회색 안개로 칠해진 실루엣·바탕 덩어리 레이어다"
+  }
+ ],
+ "parts": [
+  {
+   "name": "back_plates",
+   "ko": "등 가시판(목 뒤에서 꼬리 끝까지 늘어선 보라색 삼각 판 전부)",
+   "layers": [
+    8,
+    9
+   ],
+   "z": 0,
+   "pieces": [],
+   "keep": "Purple triangular back plates in a row from behind the neck (top center-left) along the spine to the tip of the tail (right). Flat violet-purple with slightly lighter faces and darker edges, painterly flat style.",
+   "complete": "Bases of every plate where the teal back and tail cover them; extend each plate base downward into the body by a little so no gap shows when the plates flare up.",
+   "erase": "Faint grey claw ghosts near the bottom of the layers.",
+   "not_draw": "body, head, horns, tail skin, legs",
+   "rigid": false
+  },
+  {
+   "name": "far_legs",
+   "ko": "안쪽(먼 쪽) 다리 둘: 왼쪽 먼 앞다리와 가운데 먼 뒷다리(짙은 청록), 발톱 포함",
+   "layers": [
+    1,
+    2,
+    3
+   ],
+   "z": 1,
+   "pieces": [],
+   "keep": "Two far-side legs in darker shaded teal: the far front leg (left, under the chest) and the far hind leg (center-right, under the belly), each with two dark brown-black rounded claws at the bottom (far front claws bottom left, far hind claws bottom center).",
+   "complete": "Tops of both far legs hidden behind the orange belly and teal body: continue the dark teal thigh upward into a rounded shoulder or hip joint.",
+   "erase": "Blurry white fringes on the leg edges.",
+   "not_draw": "near_legs, body, belly",
+   "rigid": false
+  },
+  {
+   "name": "body",
+   "ko": "몸통 묶음: 머리(노란 눈·코·입·앞뒤 뿔 둘), 목, 몸통 청록 피부와 보라 반점, 주황 가슴·배, 긴 꼬리(아랫면 크림색 포함). 다음 단계에서 머리·몸통·꼬리로 자른다",
+   "layers": [
+    10,
+    5,
+    6
+   ],
+   "z": 2,
+   "pieces": [],
+   "keep": "Teal skin of head, neck, torso and long tapering tail. Head at left with bright yellow eyes, small nostril and frowning mouth. Near cream horn (top left center) and far tan horn (far top left, behind the head). Small dark ear flap behind the head. Dark purple spots and stripes along the back, including the purple spot on the near hind thigh. Pale orange chest and belly plates (left chest, lower middle belly). Cream-tan underside strip of the tail (lower right).",
+   "complete": "The underside of the torso where the legs attach, so the shoulders and hips are solid teal with no gap when legs swing. The base of the far horn hidden behind the head. The belly line between the orange plates where the legs covered it.",
+   "erase": "Haze and speckle noise around the body; faint grey claw ghosts at the feet.",
+   "not_draw": "back_plates, far_legs, near_legs",
+   "rigid": false
+  },
+  {
+   "name": "near_legs",
+   "ko": "바깥(가까운 쪽) 다리: 밝은 청록 앞다리(가운데 왼쪽), 오른쪽 가까운 뒷다리(보라 반점 허벅지 아래), 발톱 포함. 레이어 4에 섞인 먼 앞다리는 다음 단계에서 잘라 뒤로 보낸다",
+   "layers": [
+    4
+   ],
+   "z": 3,
+   "pieces": [],
+   "keep": "The near front leg (big light teal column, center-left) with a tiny dark dot near its foot, the near hind leg (right, teal with a dark blue shading stripe at the thigh), and the dark navy-black rounded claws at the bottom of each, two per foot.",
+   "complete": "The upper ends of both near legs where they merge into the body: round them off as shoulder and hip caps in matching teal.",
+   "erase": "White fringe and haze along the leg edges.",
+   "not_draw": "body, belly, back_plates",
+   "rigid": false
+  }
+ ],
+ "extra": [],
+ "notes": "경계 조각 그림(pieces_overview.png)이 없어서 레이어를 나눠 쓰지 않았다. 레이어 4에 섞인 먼 앞다리, 레이어 5·6의 흐린 발톱 잔상(먼 쪽 발톱이 body로 갈 수 있음), 머리·몸통·꼬리는 다음 의미 자르기 단계에서 나눠야 한다"
+}

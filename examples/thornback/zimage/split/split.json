@@ -1,0 +1,553 @@
+{
+ "body_plan": "quadruped",
+ "body_plan_why": "네 다리로 서고 긴 꼬리와 뿔 달린 머리가 있는 공룡형 네발 몬스터",
+ "notes": "먼 앞다리(far_legs 섬1+near_legs 섬2)와 가까운 뒷다리(far_legs 섬3+near_legs 섬3+back_plates 섬3)는 같은 이름으로 합쳐지고, 꼬리 위 가시판은 꼬리에 붙여 함께 휘두른다",
+ "rounds": [
+  {
+   "spec": {
+    "body_plan": "quadruped",
+    "body_plan_why": "네 다리로 서고 긴 꼬리와 뿔 달린 머리가 있는 공룡형 네발 몬스터",
+    "split": [
+     {
+      "part": "body",
+      "why": "머리·몸통·꼬리가 한 덩어리라 목과 꼬리 뿌리에서 자르고, 섬 2(가까운 앞다리 발톱 조각)는 그 다리로 보낸다",
+      "into": [
+       {
+        "name": "head",
+        "islands": [],
+        "points": [
+         [
+          100,
+          250
+         ],
+         [
+          60,
+          150
+         ],
+         [
+          180,
+          160
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "torso",
+        "islands": [],
+        "points": [
+         [
+          550,
+          300
+         ],
+         [
+          300,
+          300
+         ],
+         [
+          700,
+          450
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "tail",
+        "islands": [],
+        "points": [
+         [
+          950,
+          470
+         ],
+         [
+          880,
+          420
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "leg_front_near",
+        "islands": [
+         2
+        ],
+        "points": [],
+        "pieces": []
+       }
+      ],
+      "cuts": [
+       [
+        [
+         265,
+         80
+        ],
+        [
+         240,
+         200
+        ],
+        [
+         190,
+         300
+        ],
+        [
+         160,
+         350
+        ]
+       ],
+       [
+        [
+         840,
+         200
+        ],
+        [
+         830,
+         260
+        ],
+        [
+         790,
+         560
+        ]
+       ]
+      ],
+      "drop": []
+     },
+     {
+      "part": "back_plates",
+      "why": "꼬리 위 가시판은 꼬리와 함께 휘둘러야 하므로 꼬리 뿌리에서 잘라 꼬리로 보내고, 섬 3(가까운 뒷다리 발톱 조각)은 그 다리로 보낸다",
+      "into": [
+       {
+        "name": "back_plates",
+        "islands": [
+         2
+        ],
+        "points": [
+         [
+          450,
+          80
+         ],
+         [
+          650,
+          120
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "tail",
+        "islands": [],
+        "points": [
+         [
+          950,
+          420
+         ],
+         [
+          880,
+          300
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "leg_back_near",
+        "islands": [
+         3
+        ],
+        "points": [],
+        "pieces": []
+       }
+      ],
+      "cuts": [
+       [
+        [
+         860,
+         60
+        ],
+        [
+         830,
+         260
+        ],
+        [
+         790,
+         560
+        ]
+       ]
+      ],
+      "drop": []
+     },
+     {
+      "part": "far_legs",
+      "why": "먼 앞다리와 먼 뒷다리가 한 파츠에 있고, 섬 3은 가까운 뒷다리 아랫부분이다",
+      "into": [
+       {
+        "name": "leg_front_far",
+        "islands": [
+         1
+        ],
+        "points": [
+         [
+          260,
+          500
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "leg_back_far",
+        "islands": [
+         2
+        ],
+        "points": [
+         [
+          600,
+          500
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "leg_back_near",
+        "islands": [
+         3
+        ],
+        "points": [
+         [
+          810,
+          580
+         ]
+        ],
+        "pieces": []
+       }
+      ],
+      "cuts": [],
+      "drop": []
+     },
+     {
+      "part": "near_legs",
+      "why": "가까운 앞다리·가까운 뒷다리와 섞여 든 먼 앞다리(섬 2)를 다리별로 나눠 같은 이름 파츠와 합친다",
+      "into": [
+       {
+        "name": "leg_front_near",
+        "islands": [
+         1
+        ],
+        "points": [
+         [
+          420,
+          450
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "leg_front_far",
+        "islands": [
+         2
+        ],
+        "points": [
+         [
+          250,
+          480
+         ]
+        ],
+        "pieces": []
+       },
+       {
+        "name": "leg_back_near",
+        "islands": [
+         3
+        ],
+        "points": [
+         [
+          800,
+          520
+         ]
+        ],
+        "pieces": []
+       }
+      ],
+      "cuts": [],
+      "drop": []
+     }
+    ],
+    "new_parts": {
+     "head": {
+      "ko": "머리",
+      "keep": "teal horned head with bright yellow eyes, small nostril, frowning mouth, a tan far horn and a cream near horn, dark ear slit",
+      "complete": "the back of the head and upper neck continue a little under the torso seam",
+      "rigid": false,
+      "attach": "torso"
+     },
+     "torso": {
+      "ko": "몸통",
+      "keep": "teal torso and neck with purple spots, orange chest and belly, purple-patched hind thigh",
+      "complete": "the neck continues under the head and the hip continues behind the tail root; shoulder and hip skin continues where legs overlap",
+      "rigid": false,
+      "attach": ""
+     },
+     "tail": {
+      "ko": "꼬리",
+      "keep": "long tapering teal tail with cream underside and a row of purple triangular plates along its top",
+      "complete": "the tail root continues under the torso's hip",
+      "rigid": false,
+      "attach": "torso"
+     },
+     "back_plates": {
+      "ko": "등 가시판",
+      "keep": "row of flat violet-purple triangular plates from behind the neck along the back",
+      "complete": "the plate bases continue down behind the torso's back line",
+      "rigid": false,
+      "attach": "torso"
+     },
+     "leg_front_far": {
+      "ko": "먼 앞다리",
+      "keep": "dark shaded teal far front leg with two dark brown claws",
+      "complete": "the top of the leg continues up under the chest",
+      "rigid": false,
+      "attach": "torso"
+     },
+     "leg_back_far": {
+      "ko": "먼 뒷다리",
+      "keep": "dark shaded teal far hind leg with two dark brown claws",
+      "complete": "the top of the leg continues up under the belly",
+      "rigid": false,
+      "attach": "torso"
+     },
+     "leg_front_near": {
+      "ko": "가까운 앞다리",
+      "keep": "big light teal near front leg column with dark claws",
+      "complete": "the top of the leg continues up into the shoulder under the torso",
+      "rigid": false,
+      "attach": "torso"
+     },
+     "leg_back_near": {
+      "ko": "가까운 뒷다리",
+      "keep": "teal near hind leg with dark blue shading stripe and dark claws",
+      "complete": "the top of the leg continues up under the purple-patched thigh",
+      "rigid": false,
+      "attach": "torso"
+     }
+    },
+    "order": [
+     "leg_back_far",
+     "leg_front_far",
+     "back_plates",
+     "tail",
+     "torso",
+     "head",
+     "leg_back_near",
+     "leg_front_near"
+    ],
+    "notes": "먼 앞다리(far_legs 섬1+near_legs 섬2)와 가까운 뒷다리(far_legs 섬3+near_legs 섬3+back_plates 섬3)는 같은 이름으로 합쳐지고, 꼬리 위 가시판은 꼬리에 붙여 함께 휘두른다"
+   },
+   "groups": [
+    "back_plates",
+    "body",
+    "far_legs",
+    "near_legs"
+   ],
+   "fails": []
+  },
+  {
+   "review": "ok"
+  }
+ ],
+ "result": "split",
+ "groups": {
+  "body": {
+   "layers": [
+    10,
+    5,
+    6
+   ],
+   "pieces": [],
+   "z": 2,
+   "into": [
+    "head",
+    "torso",
+    "tail",
+    "leg_front_near"
+   ],
+   "labels": "split/body.png",
+   "cuts": [
+    [
+     [
+      265.0,
+      80.0
+     ],
+     [
+      240.0,
+      200.0
+     ],
+     [
+      190.0,
+      300.0
+     ],
+     [
+      160.0,
+      350.0
+     ]
+    ],
+    [
+     [
+      840.0,
+      200.0
+     ],
+     [
+      830.0,
+      260.0
+     ],
+     [
+      790.0,
+      560.0
+     ]
+    ]
+   ],
+   "px": {
+    "head": 48226,
+    "torso": 174205,
+    "tail": 18004,
+    "leg_front_near": 1361
+   },
+   "why": "머리·몸통·꼬리가 한 덩어리라 목과 꼬리 뿌리에서 자르고, 섬 2(가까운 앞다리 발톱 조각)는 그 다리로 보낸다",
+   "dropped_px": 0,
+   "seams": [
+    {
+     "a": "head",
+     "b": "torso",
+     "back": "torso",
+     "front": "head",
+     "at": [
+      224.1,
+      223.3
+     ],
+     "len_px": 215,
+     "underlap_px": 9139,
+     "depth": 39
+    },
+    {
+     "a": "torso",
+     "b": "tail",
+     "back": "tail",
+     "front": "torso",
+     "at": [
+      807.8,
+      427.9
+     ],
+     "len_px": 192,
+     "underlap_px": 5054,
+     "depth": 24
+    }
+   ]
+  },
+  "back_plates": {
+   "layers": [
+    8,
+    9
+   ],
+   "pieces": [],
+   "z": 0,
+   "into": [
+    "back_plates",
+    "tail",
+    "leg_back_near"
+   ],
+   "labels": "split/back_plates.png",
+   "cuts": [
+    [
+     [
+      860.0,
+      60.0
+     ],
+     [
+      830.0,
+      260.0
+     ],
+     [
+      790.0,
+      560.0
+     ]
+    ]
+   ],
+   "px": {
+    "back_plates": 32709,
+    "tail": 3546,
+    "leg_back_near": 1035
+   },
+   "why": "꼬리 위 가시판은 꼬리와 함께 휘둘러야 하므로 꼬리 뿌리에서 잘라 꼬리로 보내고, 섬 3(가까운 뒷다리 발톱 조각)은 그 다리로 보낸다",
+   "dropped_px": 0,
+   "notes": [
+    "point [880, 300] of #2 is outside the part"
+   ],
+   "seams": [
+    {
+     "a": "back_plates",
+     "b": "tail",
+     "back": "back_plates",
+     "front": "tail",
+     "at": [
+      822.0,
+      321.3
+     ],
+     "len_px": 20,
+     "underlap_px": 144,
+     "depth": 10
+    }
+   ]
+  },
+  "far_legs": {
+   "layers": [
+    1,
+    2,
+    3
+   ],
+   "pieces": [],
+   "z": 1,
+   "into": [
+    "leg_front_far",
+    "leg_back_far",
+    "leg_back_near"
+   ],
+   "labels": "split/far_legs.png",
+   "cuts": [],
+   "px": {
+    "leg_front_far": 35261,
+    "leg_back_far": 28112,
+    "leg_back_near": 14864
+   },
+   "why": "먼 앞다리와 먼 뒷다리가 한 파츠에 있고, 섬 3은 가까운 뒷다리 아랫부분이다",
+   "dropped_px": 0,
+   "seams": []
+  },
+  "near_legs": {
+   "layers": [
+    4
+   ],
+   "pieces": [],
+   "z": 3,
+   "into": [
+    "leg_front_near",
+    "leg_front_far",
+    "leg_back_near"
+   ],
+   "labels": "split/near_legs.png",
+   "cuts": [],
+   "px": {
+    "leg_front_near": 57362,
+    "leg_front_far": 37965,
+    "leg_back_near": 26489
+   },
+   "why": "가까운 앞다리·가까운 뒷다리와 섞여 든 먼 앞다리(섬 2)를 다리별로 나눠 같은 이름 파츠와 합친다",
+   "dropped_px": 0,
+   "seams": []
+  }
+ },
+ "parts": [
+  "leg_back_far",
+  "leg_front_far",
+  "back_plates",
+  "tail",
+  "torso",
+  "head",
+  "leg_back_near",
+  "leg_front_near"
+ ]
+}

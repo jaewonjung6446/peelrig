@@ -60,12 +60,26 @@ PHYS = {
     "plant":  dict(inertia=0.18, strength=400, damping=0.85, mass=1.0, limit=1500),
     "weight": dict(inertia=0.3, strength=200, damping=0.9, mass=1.4, limit=1500),
     "stiff":  dict(inertia=0.1, strength=600, damping=0.85, mass=1.0, limit=1500),   # 앞머리·더듬이털: 얼굴 앞이라 덜 흔들리게
+    "tail":   dict(inertia=0.2, strength=380, damping=0.85, mass=1.2, limit=1500),   # 12-03 짐승 꼬리 마디: 뿌리는 키, 마디만 따라옴
 }
 ROOT_SWAY = 10.0   # 부속 뿌리 뼈에 LLM 이 줄 수 있는 살랑임 키 한계(도) — physics 가 그 위에 더함
 
 
+# 12-03 네발 몬스터(의미 자르기 단계가 머리·꼬리·다리를 따로 냄): 짐승 몸 꼬리는 머리카락처럼 흔들리기만 하는 부속이 아니라
+# 휘두르고 치는 부위라, 뿌리 뼈는 애니 키를 받는 [main], 뒤 마디만 physics 로 따라오게. 이름이 tail(경계 _ 기준)이고 옷·머리카락이 아님.
+BODY_TAIL_RE = re.compile(r"(^|_)tail(_|$|\d)")
+NOT_BODY_TAIL_RE = re.compile(r"coat|hair|ribbon|pony|twin|braid|cape|scarf|sash|kite|flag")
+
+
+def body_tail(name):
+    n = str(name or "").lower()
+    return bool(BODY_TAIL_RE.search(n)) and not NOT_BODY_TAIL_RE.search(n)
+
+
 def phys_kind(name):
     n = name.lower()
+    if body_tail(n):
+        return "tail"
     if re.search(r"bang|ahoge|fringe", n):
         return "stiff"
     if re.search(r"bell|pendant|earring|charm|tassel", n):
@@ -436,6 +450,9 @@ def normalize(bones, pmap, meta, out, size, log=print, path_fn=None):
         if n == root or n in limb_bones or b.get("ik_target") or CENTER_RE.match(n):
             continue
         ps = parts_of(n)
+        if ps and not b.get("chain") and all(body_tail(q) for q in on_bone.get(n, []) or [None]):
+            notes.append(f"{n}: 짐승 꼬리 뿌리는 키 받는 뼈(마디만 physics)")
+            continue
         if ps and all(_secondary(q) for q in ps):
             phys.append(n)
     kids = _kids(B)
@@ -484,6 +501,10 @@ HUMAN RIGGER RULES (a professional Spine rigger's conventions; the code checks t
   collar -> chest, skirt panels -> hip, held prop -> hand, a hair/root growing out of a leg -> that leg's bone. Never an unrelated strand.
 - Dangling pieces (hair, leaves, ribbons, skirt panels, collars, bells, tails, sleeves) are moved by Spine PHYSICS constraints, not
   keys: give each at most 3 bones (root + 2 links), pivots on its centerline from the attachment point.
+- An animal / monster BODY TAIL (a part named tail) gets the same root + 2 links, root pivot ON the tail root (where it leaves the
+  hips); its root bone is a main bone the animator keys (swings, lashes), only the links follow by physics.
+- Animal bodies (four legs, many legs): every leg part is one limb (upper + lower + end, the hip / shoulder pivot at the top of the
+  leg where it meets the torso); the head is a child of the torso (pivot at the neck seam), the tail a child of the torso or hip.
 - RIGID PROPS (parts tagged +rigid: weapons, tools, staffs, shields, lanterns, books): exactly ONE bone, never a chain (a metal
   staff must not bend). A held prop's pivot is the grip point inside the fist and its parent is that hand's END bone (<arm>_3),
   so the hand and the prop always move together.

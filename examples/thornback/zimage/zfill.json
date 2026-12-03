@@ -1,187 +1,191 @@
 {
  "mode": "zimage",
- "lost_src_px_to_nearest": 8771,
- "lost_ratio": 0.0221,
+ "lost_src_px_to_nearest": 12399,
+ "lost_ratio": 0.0313,
  "layer_split": {
-  "8": {
-   "owners": [
-    "back_spikes"
-   ],
-   "how": "whole"
-  },
-  "9": {
-   "owners": [
-    "back_spikes"
-   ],
-   "how": "whole"
-  },
-  "6": {
-   "owners": [
-    "far_horn"
-   ],
-   "how": "whole"
-  },
-  "1": {
-   "owners": [
-    "legs_far"
-   ],
-   "how": "whole"
-  },
-  "2": {
-   "owners": [
-    "legs_far"
-   ],
-   "how": "whole"
-  },
-  "3": {
-   "owners": [
-    "legs_far"
-   ],
-   "how": "whole"
-  },
   "10": {
    "owners": [
-    "body"
-   ],
-   "how": "whole"
-  },
-  "0": {
-   "owners": [
-    "body"
+    "split:body"
    ],
    "how": "whole"
   },
   "5": {
    "owners": [
-    "belly_plates"
+    "split:body"
+   ],
+   "how": "whole"
+  },
+  "6": {
+   "owners": [
+    "split:body"
+   ],
+   "how": "whole"
+  },
+  "8": {
+   "owners": [
+    "split:back_plates"
+   ],
+   "how": "whole"
+  },
+  "9": {
+   "owners": [
+    "split:back_plates"
+   ],
+   "how": "whole"
+  },
+  "1": {
+   "owners": [
+    "split:far_legs"
+   ],
+   "how": "whole"
+  },
+  "2": {
+   "owners": [
+    "split:far_legs"
+   ],
+   "how": "whole"
+  },
+  "3": {
+   "owners": [
+    "split:far_legs"
    ],
    "how": "whole"
   },
   "4": {
    "owners": [
-    "legs_near"
+    "split:near_legs"
    ],
    "how": "whole"
   }
  },
  "pieces": false,
  "parts": {
-  "back_spikes": {
+  "leg_back_far": {
    "z": 0,
-   "vis_px": 36167,
-   "qwen_hidden_px": 3688,
-   "close_r": 23,
-   "need_px": 541,
-   "filled_px": 296,
-   "sec": 202.4,
-   "box": [
-    130,
-    0,
-    1058,
-    688
-   ],
-   "gen_size": [
-    1024,
-    752
-   ],
-   "total_px": 40151,
-   "filled_ratio": 0.0074
+   "vis_px": 20201,
+   "qwen_hidden_px": 8670,
+   "close_r": 20,
+   "need_px": 1,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 28871,
+   "filled_ratio": 0.0
   },
-  "far_horn": {
+  "leg_front_far": {
    "z": 1,
-   "vis_px": 5876,
-   "qwen_hidden_px": 2568,
-   "close_r": 11,
-   "need_px": 369,
-   "filled_px": 113,
-   "sec": 18.5,
-   "box": [
-    0,
-    0,
-    1058,
-    688
-   ],
-   "gen_size": [
-    1024,
-    672
-   ],
-   "total_px": 8557,
-   "filled_ratio": 0.0132
+   "vis_px": 32243,
+   "qwen_hidden_px": 7874,
+   "close_r": 24,
+   "need_px": 48,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 40117,
+   "filled_ratio": 0.0
   },
-  "legs_far": {
+  "back_plates": {
    "z": 2,
-   "vis_px": 20604,
-   "qwen_hidden_px": 58680,
-   "close_r": 33,
-   "need_px": 432,
-   "filled_px": 283,
-   "sec": 14.3,
+   "vis_px": 32029,
+   "qwen_hidden_px": 2629,
+   "close_r": 22,
+   "need_px": 599,
+   "filled_px": 369,
+   "sec": 206.3,
+   "seam_underlap_px": 144,
    "box": [
-    7,
-    217,
-    1001,
-    688
+    162,
+    0,
+    932,
+    440
    ],
    "gen_size": [
     1024,
-    480
+    592
    ],
-   "total_px": 79567,
-   "filled_ratio": 0.0036
+   "seam_own_fill_px": 144,
+   "total_px": 35144,
+   "filled_ratio": 0.0105
   },
-  "body": {
+  "tail": {
    "z": 3,
-   "vis_px": 181049,
-   "qwen_hidden_px": 47213,
-   "close_r": 57,
-   "need_px": 1276,
-   "filled_px": 1006,
-   "sec": 18.6,
+   "vis_px": 20882,
+   "qwen_hidden_px": 4214,
+   "close_r": 19,
+   "need_px": 5183,
+   "filled_px": 1578,
+   "sec": 22.4,
+   "seam_underlap_px": 5054,
    "box": [
-    0,
-    0,
+    714,
+    255,
     1058,
-    688
+    591
    ],
    "gen_size": [
     1024,
-    672
+    1008
    ],
-   "total_px": 229268,
-   "filled_ratio": 0.0044
+   "seam_own_fill_px": 5054,
+   "total_px": 30279,
+   "filled_ratio": 0.0521
   },
-  "belly_plates": {
+  "torso": {
    "z": 4,
-   "vis_px": 28213,
-   "qwen_hidden_px": 9155,
-   "close_r": 23,
-   "need_px": 592,
-   "filled_px": 26,
-   "sec": 18.3,
+   "vis_px": 155789,
+   "qwen_hidden_px": 19368,
+   "close_r": 50,
+   "need_px": 11811,
+   "filled_px": 2875,
+   "sec": 17.7,
+   "seam_underlap_px": 9139,
    "box": [
-    33,
-    146,
-    866,
+    22,
+    0,
+    940,
     688
    ],
    "gen_size": [
     1024,
-    672
+    768
    ],
-   "total_px": 37394,
-   "filled_ratio": 0.0007
+   "seam_own_fill_px": 9139,
+   "total_px": 186911,
+   "filled_ratio": 0.0154
   },
-  "legs_near": {
+  "head": {
    "z": 5,
-   "vis_px": 124527,
+   "vis_px": 49450,
    "qwen_hidden_px": 0,
-   "close_r": 42,
+   "close_r": 26,
    "need_px": 0,
    "filled_px": 0,
    "sec": 0,
-   "total_px": 124527,
+   "total_px": 49450,
+   "filled_ratio": 0.0
+  },
+  "leg_back_near": {
+   "z": 6,
+   "vis_px": 27471,
+   "qwen_hidden_px": 0,
+   "close_r": 19,
+   "need_px": 0,
+   "filled_px": 0,
+   "sec": 0,
+   "total_px": 27471,
+   "filled_ratio": 0.0
+  },
+  "leg_front_near": {
+   "z": 7,
+   "vis_px": 58371,
+   "qwen_hidden_px": 0,
+   "close_r": 28,
+   "need_px": 0,
+   "filled_px": 0,
+   "sec": 0,
+   "total_px": 58371,
    "filled_ratio": 0.0
   }
  },
- "filled_px_total": 1724
+ "filled_px_total": 4822
 }
