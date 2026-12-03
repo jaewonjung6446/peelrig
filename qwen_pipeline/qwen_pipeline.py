@@ -1353,8 +1353,14 @@ def run_one(name, src=None, layers_from=None, start="read", stop="render", send=
     status = jread(R / "status.json", {"stages": {}})
     i0, i1 = STAGES.index(start), STAGES.index(stop)
     if redo:   # --from 으로 이 단계부터 다시: 이후 단계 결과는 지우지 않고 .old_시각 으로 옮겨 둔다
+        # --from anim after the plan gate: keep rig/ (bones and the approved anim_plan_ok.json) and only set the
+        # finished animation aside, so approving does not re-rig from scratch. --from pick/gpt/... still redoes rig/.
+        keep_rig = start == "anim" and human_rig_on() and (R / "rig" / "rig_bones.json").exists()
+        if keep_rig and (R / "rig" / "anim_edit.json").exists():
+            (R / "rig" / "anim_edit.json").rename(R / "rig" / f"anim_edit.json.old_{time.strftime('%H%M%S')}")
         for st in STAGES[i0:]:
-            for f in {"pick": ["pick.json"], "check": ["check.json"], "anim": ["anim.json", "anim_review.json", "anim_human.json", "rig"],
+            for f in {"pick": ["pick.json"], "check": ["check.json"],
+                      "anim": ["anim.json", "anim_review.json", "anim_human.json"] + ([] if keep_rig else ["rig"]),
                       "render": ["anim_review.json"]}.get(st, []):
                 if (R / f).exists():
                     (R / f).rename(R / f"{f}.old_{time.strftime('%H%M%S')}")
