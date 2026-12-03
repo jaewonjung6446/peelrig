@@ -213,6 +213,7 @@ Open projects that also go from one illustration to a Spine rig (checked 2026-12
 | | **PeelRig** (this) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
 |---|---|---|---|---|
 | Input | one image | one image | separated part PNGs (or Gemini split) | one anime image |
+| Works on | **any subject**: robots, monsters, animals, props (Claude names the parts per image) | anime-style people (uses See-through) | anything you already cut into parts | **anime-style people** (23 fixed body-part tags, trained on Live2D models) |
 | Layer split | Qwen-Image-Layered + Claude picks / names parts | See-through | Gemini sprite sheet + connected components | its own model (SIGGRAPH 2026) |
 | Hidden areas behind parts | **filled** (Z-Image inpaint or GPT) | not filled | not filled | partly (2.5D layers) |
 | Bones | Claude places them, 3-bone limbs, IK, physics | you drag joints | SIFT/RANSAC positions + JSON | – (layers only) |
@@ -224,7 +225,7 @@ Open projects that also go from one illustration to a Spine rig (checked 2026-12
 | License | **Apache-2.0** | Apache-2.0 | PolyForm **Noncommercial** | Apache-2.0 |
 | Stars | new | 5 | 867 | 6,026 |
 
-Where this one is different: it fills what is hidden behind other parts so parts can move apart, it reports numbers for every
+Where this one is different: it is not tied to human anatomy (Qwen-Image-Layered is a general layer model and the part list is decided per image, so game monsters and props work), it fills what is hidden behind other parts so parts can move apart, it reports numbers for every
 run, and animation keys are only made from a plan a person approved. Where others are ahead: OCS lets you fix bones by hand in
 the browser and runs on Apple Silicon; spine-animation-ai needs no local GPU and has a reskin tool; See-through is a peer-reviewed
 layer model. None of these were run side by side on the same image, so this table compares features, not quality.

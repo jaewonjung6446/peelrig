@@ -176,6 +176,7 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 | | **PeelRig** (이것) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
 |---|---|---|---|---|
 | 입력 | 그림 한 장 | 그림 한 장 | 나눠진 파츠 PNG (또는 Gemini 로 나누기) | 애니 그림 한 장 |
+| 되는 대상 | **아무거나**: 로봇·몬스터·동물·소품 (그림마다 클로드가 파츠 이름을 정함) | 애니풍 사람 (See-through 사용) | 이미 파츠로 나눈 것 | **애니풍 사람** (몸 부위 태그 23개 고정, Live2D 모델로 학습) |
 | 레이어 나누기 | Qwen-Image-Layered + 클로드가 파츠 고르기·이름 | See-through | Gemini 스프라이트 시트 + 연결 성분 | 자체 모델 (SIGGRAPH 2026) |
 | 가려진 곳 | **채움** (Z-Image 인페인트 또는 GPT) | 안 채움 | 안 채움 | 일부 (2.5D 레이어) |
 | 뼈 | 클로드가 배치, 팔다리 3뼈·IK·physics | 사람이 관절을 끌어 놓음 | SIFT/RANSAC 위치 + JSON | – (레이어만) |
@@ -187,7 +188,7 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 | 라이선스 | **Apache-2.0** | Apache-2.0 | PolyForm **비상업** | Apache-2.0 |
 | 별 | 새로 공개 | 5 | 867 | 6,026 |
 
-이 프로젝트가 다른 점: 다른 파츠 뒤에 가려진 곳을 채워 파츠를 떼어 움직일 수 있고, 실행마다 수치를 남기고, 애니 키는 사람이 승인한 계획으로만 만듭니다.
+이 프로젝트가 다른 점: 사람 몸 구조에 묶여 있지 않습니다(Qwen-Image-Layered 는 범용 레이어 모델이고 파츠 목록을 그림마다 정해서 게임 몬스터·소품도 됨). 다른 파츠 뒤에 가려진 곳을 채워 파츠를 떼어 움직일 수 있고, 실행마다 수치를 남기고, 애니 키는 사람이 승인한 계획으로만 만듭니다.
 다른 프로젝트가 앞선 점: OCS 는 브라우저에서 뼈를 손으로 고칠 수 있고 애플 실리콘에서도 돕니다. spine-animation-ai 는 로컬 GPU 가 필요 없고 스킨 바꾸기 도구가 있습니다. See-through 는 학회 심사를 거친 레이어 모델입니다.
 같은 그림으로 나란히 돌려 본 것은 아니어서, 이 표는 기능 비교이고 품질 비교가 아닙니다.
 
