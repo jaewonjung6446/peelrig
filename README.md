@@ -14,8 +14,7 @@ and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animat
 |---|---|---|
 | <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
 
-Note: the Spine 4.2 JSON *with* animations failed to export in this lantern_bot run (a missing page element, fixed on 2026-12-03;
-`examples/wrench_wanderer/spine/skeleton_anim.json` is exported with the fix). Gap metrics per animation are in `examples/lantern_bot/zimage/anims/render_stats.json`.
+Note: the Spine 4.2 JSON *with* animations failed to export in this lantern_bot run (a missing page element, fixed on 2026-12-03). Gap metrics per animation are in `examples/lantern_bot/zimage/anims/render_stats.json`.
 
 ## Pipeline
 
@@ -208,50 +207,6 @@ How they differ in the figure:
   from the source.
 - So Z-Image is better when the rest pose must match the source and the parts only need to be good enough; GPT is better when you
   want complete parts to move apart and accept some drift and a small API cost. One character, one run each, so this is not a benchmark.
-
-## Example: `examples/wrench_wanderer`
-
-A second original character, a human this time (anime style, hooded cape, oversized wrench staff), drawn with local Z-Image Turbo
-(1 of 3 candidates, 768x1344) and run once with the default settings (`python spine.py wrench.png --name wrench_wanderer`).
-The animation plan was approved as proposed (`anim_plan_ok.json`) and animated with `python spine.py approve wrench_wanderer`.
-
-| Source | Parts (assembled) | Bones |
-|---|---|---|
-| <img src="examples/wrench_wanderer/source.png" height="300"> | <img src="examples/wrench_wanderer/parts_assembled.jpg" height="300"> | <img src="examples/wrench_wanderer/rig_bones.png" height="300"> |
-
-| Metric | Value |
-|---|---|
-| Qwen layers (boundary count) | 12 (6 skipped as silhouette / blob layers) |
-| Parts | 9 (cape, 2 legs, 2 arms, body, head, pouch, wrench) |
-| Missing (source pixel not covered) | 0.00 % |
-| True duplicates | 1 pair (`body` / `waist_pouch`, 3,241 px: the pouch drawn over the body) |
-| Colour mismatch | 2.43 % |
-| Assembly MAE vs source | 0.0 |
-| Newly painted by the fill model | 12,470 px |
-| Bones | 27 (3-bone arms and legs, foot / hand IK, cape chain) |
-| Time to the animation plan | about 19 min (cloud pod 12 min) |
-| Cost | $0.18 (RunPod 4090) + Claude calls on a subscription |
-| Animations | 6 from the approved plan; rigid props: `wrench`, `waist_pouch` |
-| Time for the animations | about 13 min (Claude keys 3.5 min, seam fill 5.5 min, render 2.5 min), no cloud cost |
-
-| idle | move | attack | skill | hit | death |
-|---|---|---|---|---|---|
-| <img src="examples/wrench_wanderer/anims/idle.gif" width="120"> | <img src="examples/wrench_wanderer/anims/move.gif" width="120"> | <img src="examples/wrench_wanderer/anims/attack.gif" width="120"> | <img src="examples/wrench_wanderer/anims/skill.gif" width="120"> | <img src="examples/wrench_wanderer/anims/hit.gif" width="120"> | <img src="examples/wrench_wanderer/anims/death.gif" width="120"> |
-
-The first animation of this character (before the 2026-12-03 fixes, left in
-[`anims/before_after.jpg`](examples/wrench_wanderer/anims/before_after.jpg)) bent the metal wrench like a rope, let the hand slip
-off it, showed loose strips of the grown cape, flashed the first hit frame almost white and let the parts show through each other
-during the death fade. Causes and fixes: the wrench got a strand bone chain from its long thin shape and was blended into the body
-and cape by the stretchy-mesh field (now rigid props: one bone, no blending); the seam fill measured gaps with every part moved
-rigidly, not with the mesh the page draws, and grew the cape by 55k px (now measured on the mesh, at most 16 px from the outline);
-small source islands of the sleeve sat in the body part (now moved to the touching part); hit flash 0.8 (now at most 0.45, not on
-frame 0); per-part fade (now the whole body fades). Gap per mille, measured the same way for both (wrench and pouch hidden, slot
-colours off): idle 3.31 → 5.06, move 8.54 → 5.91, attack 5.51 → 7.49, skill 14.55 → 16.42, hit 6.18 → 5.27, death 15.33 → 12.45.
-The keys were made again by Claude from the same plan, so the motions differ too; the numbers are only a rough guide.
-
-Files: [`examples/wrench_wanderer`](examples/wrench_wanderer) (`source.png`, `qwen_sheet.jpg`, `parts/`, `parts_assembled.jpg`,
-`rig_bones.png` (bones before the wrench chain was removed), `spine/skeleton.json`, `spine/skeleton_anim.json` + `spine/parts/`
-(Spine 4.2 with animations), `check.json`, `anim_plan.json`, `anim_plan_ok.json`, `anims/`). Part labels in the sheet images are in Korean.
 
 ## Example: `examples/thornback`
 

@@ -14,8 +14,7 @@ Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 
 |---|---|---|
 | <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
 
-참고: 이 lantern_bot 실행에서는 애니 포함 스파인 4.2 JSON 내보내기가 실패했습니다(페이지 요소 하나가 없어서, 12-03 고침 —
-`examples/wrench_wanderer/spine/skeleton_anim.json` 은 고친 뒤 내보낸 것). 애니별 틈 수치는 `examples/lantern_bot/zimage/anims/render_stats.json`.
+참고: 이 lantern_bot 실행에서는 애니 포함 스파인 4.2 JSON 내보내기가 실패했습니다(페이지 요소 하나가 없어서, 12-03 고침). 애니별 틈 수치는 `examples/lantern_bot/zimage/anims/render_stats.json`.
 
 ## 흐름
 
@@ -174,31 +173,6 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
   MAE 9.4, 작은 빈틈(빠짐 0.34%)이 생겨 조립 모습이 원화와 눈에 띄게 다릅니다.
 - 그래서 쉬는 자세가 원화와 같아야 하고 파츠가 쓸 만하면 되는 경우는 Z-Image, 파츠를 떼어 움직일 때의 완성도가 중요하고 약간의 변형과 소액 API 비용을
   받아들이면 GPT 가 낫습니다. 캐릭터 한 명을 한 번씩 돌린 결과라 벤치마크는 아닙니다.
-
-## 예시: `examples/wrench_wanderer`
-
-두 번째 오리지널 캐릭터(사람형, 후드 망토와 큰 렌치 지팡이)입니다. 로컬 Z-Image Turbo 로 그리고 기본 설정으로 한 번 돌렸습니다.
-제안된 애니 계획을 그대로 승인(`anim_plan_ok.json`)해 `python spine.py approve wrench_wanderer` 로 애니를 만들었습니다.
-
-| 원화 | 파츠 조립 | 뼈 |
-|---|---|---|
-| <img src="examples/wrench_wanderer/source.png" height="300"> | <img src="examples/wrench_wanderer/parts_assembled.jpg" height="300"> | <img src="examples/wrench_wanderer/rig_bones.png" height="300"> |
-
-파츠 9개 · 큐웬 레이어 12 · 빠짐 0.00 % · 진짜 중복 1쌍 · 어긋남 2.43 % · 조립 MAE 0.0 · 뼈 27개 · 계획까지 약 19분 · $0.18.
-애니 6개 · 딱딱한 소품 `wrench`·`waist_pouch` · 애니에 약 13분(클로드 키 3.5분, 틈 메우기 5.5분, 렌더 2.5분), 클라우드 비용 없음.
-
-| idle | move | attack | skill | hit | death |
-|---|---|---|---|---|---|
-| <img src="examples/wrench_wanderer/anims/idle.gif" width="120"> | <img src="examples/wrench_wanderer/anims/move.gif" width="120"> | <img src="examples/wrench_wanderer/anims/attack.gif" width="120"> | <img src="examples/wrench_wanderer/anims/skill.gif" width="120"> | <img src="examples/wrench_wanderer/anims/hit.gif" width="120"> | <img src="examples/wrench_wanderer/anims/death.gif" width="120"> |
-
-12-03 고치기 전 첫 애니([`anims/before_after.jpg`](examples/wrench_wanderer/anims/before_after.jpg) 왼쪽)는 금속 렌치가 밧줄처럼 휘고,
-손이 렌치를 놓치고, 늘린 망토 조각이 떠 다니고, 피격 첫 프레임이 거의 하얗고, 쓰러짐 페이드에서 파츠끼리 비쳤습니다.
-원인과 고친 것: 렌치가 길쭉한 모양 때문에 가닥 사슬 뼈를 받고 늘어나는 메시 마당에서 몸·망토와 섞임(→ 딱딱한 소품: 한 뼈, 안 섞임),
-틈 메우기가 페이지가 그리는 메시 대신 파츠를 통째로 움직여 틈을 재서 망토를 55k px 늘림(→ 메시로 재고 윤곽에서 16 px 안만),
-소매의 작은 원화 섬이 몸통 파츠에 붙어 있음(→ 맞닿은 파츠로 옮김), 피격 번쩍임 0.8(→ 0.45 이하, 0프레임 말고), 파츠별 페이드(→ 몸 전체 페이드).
-같은 잣대(렌치·파우치 빼고, 슬롯 색 끔)로 잰 틈 천분율: idle 3.31 → 5.06, move 8.54 → 5.91, attack 5.51 → 7.49, skill 14.55 → 16.42,
-hit 6.18 → 5.27, death 15.33 → 12.45. 같은 계획으로 클로드가 키를 새로 만들어 동작도 달라졌으므로 수치는 참고용입니다.
-파일은 [`examples/wrench_wanderer`](examples/wrench_wanderer) (애니 포함 스파인 4.2: `spine/skeleton_anim.json` + `spine/parts/`).
 
 ## 예시: `examples/thornback`
 

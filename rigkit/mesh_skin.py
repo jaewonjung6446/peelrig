@@ -657,7 +657,7 @@ def build_stretch(run, force=False, log=print):
     Wc, Hc = int(Wc), int(Hc)
     # 12-03: the joint field (lambda, kappa) comes from the ORIGINAL part masks (seam_base/, before seam_fill grew hidden areas).
     # Grown hidden pixels are only extra texture under front parts; when they also widened kappa, a grown cape pulled the body
-    # with its swinging bone and grown pixels showed up as loose strips (wrench_wanderer 12-03). The hull still covers the grown image.
+    # with its swinging bone and grown pixels showed up as loose strips (a staff-carrying test character, 12-03). The hull still covers the grown image.
     fbase = field_base(run)
     al, sdf, msk, thick = {}, {}, {}, {}
     for m in lay:

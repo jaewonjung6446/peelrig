@@ -379,7 +379,7 @@ ISLAND_FRAC = float(os.environ.get("QWEN_RIG_HIDDEN_ISLAND", "0.05"))
 
 
 def drop_hidden_islands(out):
-    """파츠의 작은 떨어진 섬 정리 (12-03 wrench_wanderer: 팔을 들면 허공에 작은 파란 조각이 뜸).
+    """파츠의 작은 떨어진 섬 정리 (12-03, hooded character with a staff: 팔을 들면 허공에 작은 파란 조각이 뜸).
     섬 = 그 파츠에서 가장 큰 덩어리의 ISLAND_FRAC 보다 작은 떨어진 덩어리.
       - 쉬는 자세에서 80% 넘게 다른 파츠에 가려진 섬(큐웬 부스러기) → 지움.
       - 보이는 섬인데 제 큰 덩어리에서 3px 넘게 떨어져 있고 다른 파츠 큰 덩어리에 3px 안으로 붙어 있으면 → 그 파츠로 옮김
