@@ -221,8 +221,17 @@ A non-human example: an original four-legged monster (side view, two curved horn
 Z-Image Turbo, 12 Qwen layers from one RunPod run ($0.13). Qwen put head + torso + tail in one layer and mixed the four legs over
 four layers, so the first pass (pick only) gave a `body` with head and tail inside and 6 overlapping leg pieces. The **split** stage
 was then run on the same layers (`--from pick`, no new cloud cost): Claude cut the body at the neck and the tail root, sorted the leg
-pieces into one part per leg and merged the leg pieces that Qwen had spread over two layers. The run stopped at the animation plan,
-which is **awaiting approval** (no animation keys, no GIFs yet).
+pieces into one part per leg and merged the leg pieces that Qwen had spread over two layers. After the animation plan was approved,
+Claude wrote the six animations (about 7 minutes, `--from anim`):
+
+| idle | move | attack |
+|---|---|---|
+| ![](examples/thornback/anims/idle.gif) | ![](examples/thornback/anims/move.gif) | ![](examples/thornback/anims/attack.gif) |
+| **skill** | **hit** | **death** |
+| ![](examples/thornback/anims/skill.gif) | ![](examples/thornback/anims/hit.gif) | ![](examples/thornback/anims/death.gif) |
+
+Max gap per animation (permil of the body area): idle 1.15, move 5.86, attack 1.59, skill 3.00, hit 1.34, death 3.89
+(`examples/thornback/anims/render_stats.json`). Spine 4.2 JSON with animations: `examples/thornback/anims/skeleton_anim.json`.
 
 ![before / after the split](examples/thornback/compare_split.jpg)
 

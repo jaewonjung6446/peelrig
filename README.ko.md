@@ -186,7 +186,16 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 사람이 아닌 예시입니다. 직접 만든 네발 몬스터(옆모습, 굽은 뿔 둘, 등 골판, 긴 꼬리)를 로컬 Z-Image Turbo 로 그렸고, 큐웬 12레이어는
 RunPod 한 번($0.13)으로 만들었습니다. 큐웬이 머리+몸통+꼬리를 한 레이어에, 네 다리를 네 레이어에 섞어 줘서 첫 번(고르기만)은 머리·꼬리가
 `body` 안에 있고 다리 조각 6개가 겹쳤습니다. 같은 레이어로 **split** 단계를 돌렸더니(`--from pick`, 클라우드 비용 없음) 클로드가 목과
-꼬리 뿌리를 자르고, 다리 조각을 다리마다 한 파츠로 모으고, 두 레이어에 나뉜 다리를 합쳤습니다. 애니 계획에서 멈췄고 **승인 대기**입니다(애니 키·GIF 없음).
+꼬리 뿌리를 자르고, 다리 조각을 다리마다 한 파츠로 모으고, 두 레이어에 나뉜 다리를 합쳤습니다. 애니 계획을 승인한 뒤 클로드가 애니 6개를 만들었습니다(약 7분, `--from anim`).
+
+| idle | move | attack |
+|---|---|---|
+| ![](examples/thornback/anims/idle.gif) | ![](examples/thornback/anims/move.gif) | ![](examples/thornback/anims/attack.gif) |
+| **skill** | **hit** | **death** |
+| ![](examples/thornback/anims/skill.gif) | ![](examples/thornback/anims/hit.gif) | ![](examples/thornback/anims/death.gif) |
+
+애니별 최대 틈(몸 넓이 대비 ‰): idle 1.15, move 5.86, attack 1.59, skill 3.00, hit 1.34, death 3.89
+(`examples/thornback/anims/render_stats.json`). 애니가 든 Spine 4.2 JSON: `examples/thornback/anims/skeleton_anim.json`.
 
 ![자르기 전후](examples/thornback/compare_split.jpg)
 

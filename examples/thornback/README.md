@@ -4,8 +4,8 @@ A non-human example: an original four-legged monster (side view, teal skin, two 
 drawn with local Z-Image Turbo (1 of 3 candidates, 1344x768, 9 steps) and background-removed with rembg isnet-anime
 (`source.png`). Qwen-Image-Layered ran once on RunPod with 12 layers (`qwen_layers/`). The parts and bones in `zimage/` are from
 a second pass over the same 12 layers with the **semantic split** stage (2026-12-03, no new cloud cost):
-`python qwen_pipeline/qwen_pipeline.py run thornback --from pick --to anim`. It stopped at the animation plan, which is
-**awaiting approval** (no animation keys, no GIFs).
+`python qwen_pipeline/qwen_pipeline.py run thornback --from pick --to anim`. It stopped at the animation plan; after approval the six
+animations were made with `--from anim` (GIFs, sheet and gap stats in [`anims/`](anims), sheet `anim_sheet.jpg`).
 
 Prompt:
 > four-legged game monster creature, original design, 2D game monster concept art, full body, strict side view three-quarter,

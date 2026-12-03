@@ -1,0 +1,69 @@
+{
+ "creature": "청록색 피부에 등을 따라 보라색 가시판이 늘어선 네발 공룡형 몬스터로, 머리에 굽은 뿔 두 개가 있고 꼬리가 길다. 애니에서는 머리(뿔 포함)·네 다리·긴 꼬리·등 가시판을 따로 움직이고 몸통은 숨쉬기처럼 오르내린다.",
+ "bones": [
+  "torso",
+  "torso_2",
+  "torso_3",
+  "head",
+  "back_plates",
+  "back_plates_2",
+  "back_plates_3",
+  "tail",
+  "tail_2",
+  "tail_3",
+  "leg_front_near",
+  "leg_front_near_2",
+  "leg_front_near_3",
+  "leg_front_far",
+  "leg_front_far_2",
+  "leg_front_far_3",
+  "leg_back_near",
+  "leg_back_near_2",
+  "leg_back_near_3",
+  "leg_back_far",
+  "leg_back_far_2",
+  "leg_back_far_3",
+  "ik_leg_back_far",
+  "ik_leg_front_far",
+  "ik_leg_back_near",
+  "ik_leg_front_near"
+ ],
+ "anims": [
+  {
+   "name": "idle",
+   "ko": "대기",
+   "how": "몸통이 천천히 위아래로 숨쉬고 머리가 살짝 끄덕이며 꼬리 끝이 좌우로 느리게 흔들린다",
+   "kind": "idle"
+  },
+  {
+   "name": "move",
+   "ko": "이동",
+   "how": "앞다리와 뒷다리가 대각선끼리 번갈아 앞뒤로 회전하며 걷고 몸통이 발걸음마다 살짝 출렁이며 꼬리가 반대로 흔들린다",
+   "kind": "move"
+  },
+  {
+   "name": "attack",
+   "ko": "뿔 들이받기",
+   "how": "머리를 뒤로 젖혀 웅크렸다가 몸통과 함께 앞으로 돌진하며 머리를 아래에서 위로 쳐올려 뿔로 들이받는다",
+   "kind": "attack"
+  },
+  {
+   "name": "skill",
+   "ko": "꼬리 가시 휘두르기",
+   "how": "등 가시판이 크게 부풀며 곤두서고 몸통이 비틀린 뒤 긴 꼬리를 넓게 크게 휘둘러 가시로 후려친다",
+   "kind": "skill"
+  },
+  {
+   "name": "hit",
+   "ko": "피격",
+   "how": "몸통과 머리가 뒤로 움찔 밀리며 머리가 젖혀지고 꼬리가 튕기듯 흔들린 뒤 제자리로 돌아온다",
+   "kind": "hit"
+  },
+  {
+   "name": "death",
+   "ko": "사망",
+   "how": "다리가 꺾이며 몸통이 옆으로 기울어 주저앉고 머리와 꼬리가 바닥으로 떨어진 뒤 서서히 투명해진다",
+   "kind": "death"
+  }
+ ]
+}

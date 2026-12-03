@@ -1,0 +1,50 @@
+{
+ "idle": {
+  "gap_px_max": 175,
+  "gap_permil": 1.15,
+  "foot_keep_min": 0.922,
+  "worst_frame": 43,
+  "area": 152686,
+  "dur": 3.3333
+ },
+ "move": {
+  "gap_px_max": 895,
+  "gap_permil": 5.86,
+  "foot_keep_min": 0.1,
+  "worst_frame": 26,
+  "area": 152686,
+  "dur": 1.0
+ },
+ "attack": {
+  "gap_px_max": 243,
+  "gap_permil": 1.59,
+  "foot_keep_min": 0.0,
+  "worst_frame": 19,
+  "area": 152686,
+  "dur": 1.0
+ },
+ "skill": {
+  "gap_px_max": 458,
+  "gap_permil": 3.0,
+  "foot_keep_min": 0.65,
+  "worst_frame": 27,
+  "area": 152686,
+  "dur": 1.4
+ },
+ "hit": {
+  "gap_px_max": 204,
+  "gap_permil": 1.34,
+  "foot_keep_min": 0.007,
+  "worst_frame": 1,
+  "area": 152686,
+  "dur": 0.6
+ },
+ "death": {
+  "gap_px_max": 594,
+  "gap_permil": 3.89,
+  "foot_keep_min": 0.261,
+  "worst_frame": 11,
+  "area": 152686,
+  "dur": 2.0
+ }
+}
