@@ -3,7 +3,7 @@ r"""qwen-spine-rig: one character image -> Qwen-Image-Layered layers -> Spine-st
 Stages (results stay in <RUNS_DIR>/<run>/ and existing results are skipped, so a stopped run resumes with the same command):
   read     Claude (claude CLI): look at the image, English caption for Qwen, body notes, six animation ideas   read.json
   count    (QWEN_LAYERS_AUTO=1) boundary model decides the layer count 4..12                                bcount/
-  qwen     Qwen-Image-Layered on a cloud GPU (qwen-batch, RunPod)                                           qwen/layer_*.png, qwen_sheet.jpg
+  qwen     Qwen-Image-Layered on your GPU or a rented cloud GPU (qwen-batch, QWEN_RUNNER)                                           qwen/layer_*.png, qwen_sheet.jpg
   pick     Claude picks the layers to use as parts, names them, sets z order                                pick.json
   gpt      fill hidden areas: QWEN_FILL=zimage (default, local Z-Image Turbo inpaint) or QWEN_FILL=gpt (OpenAI API)
   check    metrics (missing / duplicate / mismatch / MAE) + z-order fix                                    check.json
@@ -14,7 +14,8 @@ Stages (results stay in <RUNS_DIR>/<run>/ and existing results are skipped, so a
   send     optional: run SEND_HOOK with the result files (--send)
 
   python qwen_pipeline.py run <name> --src image.png [--layers-from dir] [--from stage] [--to stage] [--send]
-  python qwen_pipeline.py qwen-batch <name>... [--dry]     Qwen layers for several images on one cloud pod (after read/count)
+  python qwen_pipeline.py qwen-batch <name>... [--dry]     Qwen layers (after read/count): local GPU, or one RunPod pod
+                                                           for all images (QWEN_RUNNER=auto|local|cloud)
   python qwen_pipeline.py plan <name>...                   dry run: stages, layer count, fill mode (no cost)
   python qwen_pipeline.py all [--send] [--yes]             every job in jobs.json
   python qwen_pipeline.py estimate [images]                cost estimate
@@ -50,6 +51,11 @@ GPT_MODEL = "gpt-image-2.6-sunburst"                 # 투명 배경 RGBA
 GPT_QUALITY = os.environ.get("QP_GPT_QUALITY", "low")
 QWEN_LAYERS = 8                                        # 기본(예전 흐름). 경계 흐름에선 run 마다 n_layers(R)
 QWEN_STEPS = 30
+# Where Qwen-Image-Layered runs: "local" (your GPU), "cloud" (RunPod) or "auto" (local when the GPU has enough VRAM,
+# otherwise cloud). QWEN_LOCAL_OFFLOAD: none / model / sequential / auto (by VRAM). QWEN_LOCAL_MIN_VRAM: GB for auto.
+QWEN_RUNNER = (os.environ.get("QWEN_RUNNER") or settings.get("QWEN_RUNNER", "auto")).strip().lower()
+QWEN_LOCAL_OFFLOAD = (os.environ.get("QWEN_LOCAL_OFFLOAD") or settings.get("QWEN_LOCAL_OFFLOAD", "auto")).strip().lower()
+QWEN_LOCAL_MIN_VRAM = float(os.environ.get("QWEN_LOCAL_MIN_VRAM") or settings.get("QWEN_LOCAL_MIN_VRAM", "16"))
 FPS = 24
 FF = settings.FFMPEG
 STAGES = ["read", "count", "qwen", "pick", "gpt", "check", "sheet", "anim", "render", "send"]
@@ -280,9 +286,88 @@ def st_qwen(R, job, layers_from=None):
         (q / "from.txt").write_text(str(layers_from), encoding="utf-8")
     need = n_layers(R, job)
     if len(layer_files(q)) < need:
-        raise RuntimeError(f"큐웬 레이어 {len(layer_files(q))}/{need}장: qwen-batch 로 클라우드에서 먼저 나눠야 함")
+        raise RuntimeError(f"Qwen layers {len(layer_files(q))}/{need}: run `qwen-batch` first (local GPU or cloud)")
     if not (R / "qwen_sheet.jpg").exists():
         qwen_finish(R)
+
+
+def gpu_vram_gb():
+    """Total VRAM of GPU 0 in GB from the image Python (torch), or 0 when there is no CUDA GPU."""
+    try:
+        r = subprocess.run([IMG_PY, "-c", "import torch;print(torch.cuda.get_device_properties(0).total_memory/2**30 "
+                            "if torch.cuda.is_available() else 0)"], capture_output=True, text=True, timeout=120)
+        return float((r.stdout or "0").strip().splitlines()[-1])
+    except Exception:
+        return 0.0
+
+
+def pick_runner(vram=None):
+    """(runner, offload, why). runner: local / cloud."""
+    want = QWEN_RUNNER if QWEN_RUNNER in ("local", "cloud", "auto") else "auto"
+    if want == "cloud":
+        return "cloud", None, "QWEN_RUNNER=cloud"
+    vram = gpu_vram_gb() if vram is None else vram
+    off = QWEN_LOCAL_OFFLOAD
+    if off not in ("none", "model", "sequential"):
+        off = "none" if vram >= 22 else "model" if vram >= 14 else "sequential"
+    if want == "local":
+        return "local", off, f"QWEN_RUNNER=local, GPU {vram:.0f} GB"
+    if vram >= QWEN_LOCAL_MIN_VRAM:
+        return "local", off, f"GPU {vram:.0f} GB >= {QWEN_LOCAL_MIN_VRAM:.0f} GB"
+    has_key = bool(os.environ.get("RUNPOD_API_KEY")) or Path(os.path.expanduser(
+        os.environ.get("RUNPOD_KEY_FILE", "~/.runpod_key"))).exists()
+    if has_key:
+        return "cloud", None, f"GPU {vram:.0f} GB < {QWEN_LOCAL_MIN_VRAM:.0f} GB, RunPod key found"
+    return "local", off, (f"GPU {vram:.0f} GB < {QWEN_LOCAL_MIN_VRAM:.0f} GB and no RunPod key: trying locally with "
+                          f"offload={off} (slow). Set RUNPOD_API_KEY to use a cloud GPU instead")
+
+
+def qwen_batch(names, dry_run=False):
+    """Qwen layers for these runs, on the local GPU or on RunPod (see pick_runner)."""
+    runner, off, why = pick_runner()
+    log(f"qwen runner: {runner}" + (f" (offload={off})" if off else "") + f" — {why}")
+    if runner == "cloud":
+        return cloud_batch(names, dry_run=dry_run)
+    return local_batch(names, offload=off, dry_run=dry_run)
+
+
+def local_batch(names, offload="none", dry_run=False):
+    """Run qwen_cloud_run.py on this PC's GPU, one image after another (GPU lock held). Same output as the cloud path."""
+    jobs = load_jobs()
+    NL = {n: n_layers(run_dir(n), jobs.get(n)) for n in names}
+    todo = [n for n in names if len(layer_files(run_dir(n) / "qwen")) < NL[n]]
+    if not todo:
+        log("qwen: all layers already there")
+        return {}
+    for n in todo:
+        if not (run_dir(n) / "read.json").exists():
+            raise RuntimeError(f"{n}: run the read stage first")
+        if LAYERS_AUTO and not (run_dir(n) / "bcount" / "boundary_count.json").exists():
+            raise RuntimeError(f"{n}: run the count stage first (QWEN_LAYERS_AUTO=1)")
+    if dry_run:
+        return {"dry_run": True, "runner": "local", "offload": offload, "layers": {n: NL[n] for n in todo}}
+    from gpulock import GpuLock
+    res = {}
+    for n in todo:
+        R = run_dir(n)
+        out = R / "qwen"
+        out.mkdir(exist_ok=True)
+        cmd = [IMG_PY, "-u", str(PIPE / "qwen_cloud_run.py"), str(R / "source.png"), str(out), "--layers", str(NL[n]),
+               "--steps", str(QWEN_STEPS), "--offload", offload, "--prompt", jread(R / "read.json")["caption_en"]]
+        t0 = time.time()
+        log(f"  [{n}] local Qwen-Image-Layered, {NL[n]} layers, offload={offload} (first run downloads ~25 GB of weights)")
+        with GpuLock(f"qwen {n}", on_wait=lambda who: log(f"  waiting for the GPU ({who})")):
+            with open(R / "qwen_local.log", "w", encoding="utf-8") as lf:
+                rc = subprocess.run(cmd, stdout=lf, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING="utf-8",
+                                    GPU_LOCK_HELD="1")).returncode
+        mins = round((time.time() - t0) / 60, 1)
+        got = len(layer_files(out))
+        res[n] = {"rc": rc, "layers": got, "minutes": mins}
+        log(f"  [{n}] local qwen exit {rc}, {got}/{NL[n]} layers, {mins} min (log: {R / 'qwen_local.log'})")
+        if rc or got < NL[n]:
+            raise RuntimeError(f"{n}: local Qwen failed (exit {rc}), see {R / 'qwen_local.log'}. "
+                               "Not enough VRAM? Try QWEN_LOCAL_OFFLOAD=sequential or QWEN_RUNNER=cloud")
+    return res
 
 
 def cloud_batch(names, gpu="4090", secure=True, hours=2.0, timeout_min=100, dry_run=False):
@@ -1428,7 +1513,7 @@ def main():
     if a.cmd == "run":
         run_one(a.names[0], a.src, a.layers_from, a.start or "read", a.stop, a.send, redo=bool(a.start))
     elif a.cmd == "qwen-batch":
-        cloud_batch(a.names, dry_run=a.dry)
+        print(json.dumps(qwen_batch(a.names, dry_run=a.dry), ensure_ascii=False))
     elif a.cmd == "plan":   # 돈 안 드는 드라이런: 단계·레이어 수·채우기 방식·예상 비용만 찍음 (count 결과가 있으면 그 수)
         for n in a.names or list(load_jobs()):
             R = run_dir(n)
@@ -1436,7 +1521,8 @@ def main():
             print(json.dumps({"name": n, "run_dir": str(R), "bflow": BFLOW, "layers_auto": LAYERS_AUTO, "fill": FILL,
                               "layers": n_layers(R, job), "count_done": (R / "bcount" / "boundary_count.json").exists(),
                               "qwen_have": len(layer_files(R / "qwen")), "stages": STAGES,
-                              "rig": RIG_MODE, "anim_gate": os.environ.get("QWEN_ANIM_GATE", "1")}, ensure_ascii=False))
+                              "rig": RIG_MODE, "anim_gate": os.environ.get("QWEN_ANIM_GATE", "1"),
+                              "qwen_runner": dict(zip(("runner", "offload", "why"), pick_runner()))}, ensure_ascii=False))
     elif a.cmd == "estimate":
         print(json.dumps(estimate(int(a.names[0]) if a.names else len(load_jobs()), a.calls), ensure_ascii=False))
     elif a.cmd == "all":
@@ -1450,7 +1536,7 @@ def main():
         for n in names:
             run_one(n, start="read", stop="count")   # count 는 QWEN_LAYERS_AUTO=1 일 때만 돎
         need = [n for n in names if not jobs[n].get("layers_from")]
-        cloud_batch(need)
+        qwen_batch(need)
         for n in names:
             try:
                 run_one(n, layers_from=jobs[n].get("layers_from"), start="qwen", stop="send" if a.send else "render", send=a.send)

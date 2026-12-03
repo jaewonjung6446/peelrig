@@ -41,7 +41,13 @@ playwright_channel = "chrome"
 # Optional notify hook for `--send`: called as  <send_hook> <file> <caption>
 send_hook = ""
 
-# Cloud GPU (RunPod) for Qwen-Image-Layered. Prefer environment variables for the key:
+# Where Qwen-Image-Layered runs: "auto" (your GPU if it has qwen_local_min_vram GB, else RunPod when a key is set),
+# "local" or "cloud". Offload for the local run: "auto", "none", "model", "sequential".
+qwen_runner = "auto"
+qwen_local_min_vram = 16
+qwen_local_offload = "auto"
+
+# Optional cloud GPU (RunPod) for Qwen-Image-Layered, only needed when your GPU is too small. Prefer environment variables for the key:
 #   RUNPOD_API_KEY=...            (or a one-line file at RUNPOD_KEY_FILE, default ~/.runpod_key)
 #   RUNPOD_SSH_KEY=~/.ssh/id_ed25519   (its .pub is installed on the pod)
 #   QWEN_CLOUD_GPU=4090           (comma list = first available)

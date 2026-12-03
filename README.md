@@ -28,7 +28,7 @@ flowchart LR
         direction TB
         SRC["source.png"] --> READ["<b>read</b> · Claude<br/>caption, body notes,<br/>6 animation ideas"]
         READ --> COUNT["<b>count</b> · optional<br/>layer count 4–12"]
-        COUNT --> QWEN["<b>qwen</b> · cloud GPU<br/>Qwen-Image-Layered<br/>→ N RGBA layers"]
+        COUNT --> QWEN["<b>qwen</b> · your GPU or RunPod<br/>Qwen-Image-Layered<br/>→ N RGBA layers"]
     end
     subgraph S2["2 · parts"]
         direction TB
@@ -59,14 +59,17 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
 python -m playwright install chromium                     # or keep playwright_channel = "chrome"
 copy config.example.toml config.toml                      # edit paths if needed
-set RUNPOD_API_KEY=...                                    # cloud GPU for Qwen-Image-Layered
+set RUNPOD_API_KEY=...                                    # optional: only if your GPU is too small for Qwen (see below)
 claude --version                                          # Claude Code CLI, logged in (subscription or API key)
 
 python spine.py my_char.png          # image -> parts -> bones, stops at the animation plan (~17 min, ~$0.14)
 python spine.py approve my_char      # after checking rig/anim_plan.json: animate and render
 ```
 
-Options: `--layers-from <folder>` uses Qwen layers you already have (`layer_0.png ...`) and skips the cloud GPU;
+Where Qwen-Image-Layered runs: `--qwen auto` (default) uses your own GPU when it has at least 16 GB of VRAM and
+RunPod otherwise (only if `RUNPOD_API_KEY` is set); `--qwen local` / `--qwen cloud` force one. **RunPod is optional.**
+
+Options: `--layers-from <folder>` uses Qwen layers you already have (`layer_0.png ...`) and skips the Qwen step;
 `--fill gpt` fills hidden areas with the OpenAI API instead of local Z-Image; `--name` sets the run name.
 To change the plan first, edit `rig/anim_plan.json`, save it as `rig/anim_plan_ok.json`, then run `approve`.
 Dry run (no cost): `python spine.py plan my_char.png`. A stopped run resumes with the same command.
@@ -85,7 +88,7 @@ watch the live log, look at the layers / parts / bones, edit the animation plan 
 
 - It only uses the Python standard library and calls `spine.py` in a subprocess, one job at a time. It listens on `127.0.0.1` only
   and serves files from `RUNS_DIR` only.
-- Starting a new character uses the cloud GPU (about 17 minutes, $0.14, shown before you start). Stages that already have results are
+- Starting a new character runs Qwen on your GPU, or on RunPod if your GPU is too small (about 17 minutes, $0.14, shown before you start). Stages that already have results are
   skipped, so resuming a finished run costs nothing.
 - Tests (no GPU or cloud needed): `python tests/test_web_ui.py`.
 
@@ -93,7 +96,7 @@ watch the live log, look at the layers / parts / bones, edit the animation plan 
 
 ```bash
 python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count   # read (+ layer count)
-python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # Qwen layers on one cloud pod
+python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # Qwen layers: your GPU or one RunPod pod
 python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # pick -> fill -> check -> sheet -> bones -> plan
 python qwen_pipeline/qwen_pipeline.py run my_char --from anim                     # after anim_plan_ok.json exists
 ```
@@ -106,7 +109,7 @@ More dry runs: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> 
 |---|---|---|---|
 | read | Claude (`claude -p`) reads the image: caption for Qwen, body description, six animations (idle, move, attack, skill, hit, death) | `read.json` | asks again once, then stops |
 | count | (optional) boundary map at 768 px → piece tree → layer count = big chunks + half of mid chunks + 1 spare, clamped to 4..12 | `bcount/` | stops with a message if `BOUNDARY_MODEL` is missing |
-| qwen | Qwen-Image-Layered 4-bit, 30 steps, 640 px, on one RunPod pod for all queued images; pip and model download once | `qwen/layer_*.png`, `qwen_sheet.jpg` | per-image exit codes; the pod is always deleted, plus an idle guard (20 min) and a pod-side auto stop |
+| qwen | Qwen-Image-Layered 4-bit, 30 steps, 640 px, on your GPU (`QWEN_RUNNER=local`) or on one RunPod pod for all queued images (`cloud`); `auto` picks by VRAM | `qwen/layer_*.png`, `qwen_sheet.jpg` | per-image exit codes; the pod is always deleted, plus an idle guard (20 min) and a pod-side auto stop |
 | pick | Claude picks parts (2..16), names, input layers, z, what to keep / complete; with Z-Image fill it also assigns boundary pieces when two parts share a layer | `pick.json` | checks names / counts, asks again |
 | fill | `QWEN_FILL=zimage` (default): visible pixels copied from the source, hidden gaps inpainted by Z-Image Turbo. `QWEN_FILL=gpt`: OpenAI image edit per part | `parts/*.png`, `zfill.json` | error message with the log |
 | check | missing (source pixel not covered), duplicate (same colour drawn by two parts), mismatch, assembly MAE; z-order fixed where the source clearly shows which part is in front | `check.json` | z-order fix is reverted if MAE gets worse |
@@ -134,8 +137,11 @@ Environment variable > `config.toml` > default. See [`config.example.toml`](conf
 | `BOUNDARY_MODEL` | – | boundary_net checkpoint (not shipped) |
 | `ZFILL_LORA` | – | optional Z-Image LoRA for the fill (not shipped) |
 | `QWEN_STAMP` | today `MMDD` | run folder suffix, keep it fixed when a run crosses midnight |
+| `QWEN_RUNNER` | `auto` | where Qwen-Image-Layered runs: `local` (your GPU), `cloud` (RunPod), `auto` = local if VRAM ≥ `QWEN_LOCAL_MIN_VRAM`, else RunPod when a key is set, else local with offload |
+| `QWEN_LOCAL_MIN_VRAM` | `16` | GB of VRAM for `auto` to run locally |
+| `QWEN_LOCAL_OFFLOAD` | `auto` | `none` (≥ 22 GB), `model` (≥ 14 GB), `sequential` (smaller, slow); `auto` picks by VRAM |
 | `QWEN_CLOUD_GPU` / `QWEN_CLOUD_SECURE` | `4090` / `1` | RunPod GPU type(s), secure cloud |
-| `RUNPOD_API_KEY` / `RUNPOD_KEY_FILE` / `RUNPOD_SSH_KEY` | – / `~/.runpod_key` / `~/.ssh/id_ed25519` | cloud access |
+| `RUNPOD_API_KEY` / `RUNPOD_KEY_FILE` / `RUNPOD_SSH_KEY` | – / `~/.runpod_key` / `~/.ssh/id_ed25519` | cloud access (optional) |
 | `QWEN_RIG` | `human` | `simple` = one bone per part, whole-part affine (older rig) |
 | `QWEN_ANIM_GATE` | `1` | `0` = animate without a plan approval |
 | `QWEN_ZORDER` / `QWEN_ZORDER_REG` | `1` / `1` | z-order fix / shift-compensated z-order vote |
@@ -154,12 +160,16 @@ Full list in [REQUIREMENTS.md](REQUIREMENTS.md). Short version:
 
 - **OS**: tested on Windows 11 (x64). Linux should work (paths and the GPU lock are portable) but is untested.
 - **Python**: 3.11+ (tested 3.13.5).
-- **Local GPU**: NVIDIA with CUDA, **8 GB VRAM** is enough (tested RTX 3070 8 GB). Z-Image Turbo 4-bit with CPU offload
-  uses about 6 GB; the boundary model about 1 GB. 32 GB system RAM recommended (offload).
-- **Cloud GPU**: RunPod account with credit; RTX 4090 24 GB (secure cloud, about $0.89/h) for Qwen-Image-Layered 4-bit.
+- **Local GPU**: NVIDIA with CUDA. Everything except Qwen runs on **8 GB VRAM** (tested RTX 3070 8 GB): Z-Image Turbo 4-bit
+  with CPU offload uses about 6 GB, the boundary model about 1 GB. 32 GB system RAM recommended (offload).
+- **Qwen-Image-Layered** (one of these):
+  - **your GPU, 16 GB+ VRAM** (24 GB runs without offload) — free. The 4-bit worker is the same script the cloud runs;
+    the local path is new and has not been timed on a 16 / 24 GB card yet (the example was made on the cloud).
+  - **RunPod (optional)** — account with credit, RTX 4090 24 GB secure cloud, about $0.89/h ($0.14 per character).
+  - **neither** — bring your own layers with `--layers-from` (any tool that writes `layer_0.png ...`).
 - **Disk**: about 30 GB for the Hugging Face cache (Z-Image Turbo) + ~50 MB per run. The pod uses a 30 GB disk.
 - **CLI**: [Claude Code](https://docs.claude.com/en/docs/claude-code) (`claude`) logged in — a Claude subscription or API key.
-  Optional: OpenAI API key for `QWEN_FILL=gpt`. `ssh` and `tar` on PATH (cloud transfer). ffmpeg for render.
+  Optional: OpenAI API key for `QWEN_FILL=gpt`. `ssh` and `tar` on PATH (only for RunPod). ffmpeg for render.
   Google Chrome or `playwright install chromium`.
 
 ## Example: `examples/lantern_bot`
@@ -196,6 +206,29 @@ How they differ in the figure:
 - So Z-Image is better when the rest pose must match the source and the parts only need to be good enough; GPT is better when you
   want complete parts to move apart and accept some drift and a small API cost. One character, one run each, so this is not a benchmark.
 
+## How it compares
+
+Open projects that also go from one illustration to a Spine rig (checked 2026-12-03, star counts from GitHub):
+
+| | **qwen-spine-rig** (this) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
+|---|---|---|---|---|
+| Input | one image | one image | separated part PNGs (or Gemini split) | one anime image |
+| Layer split | Qwen-Image-Layered + Claude picks / names parts | See-through | Gemini sprite sheet + connected components | its own model (SIGGRAPH 2026) |
+| Hidden areas behind parts | **filled** (Z-Image inpaint or GPT) | not filled | not filled | partly (2.5D layers) |
+| Bones | Claude places them, 3-bone limbs, IK, physics | you drag joints | SIFT/RANSAC positions + JSON | – (layers only) |
+| Animations | 6 (idle, move, attack, skill, hit, death), **plan approved by a person first** | presets (idle, walk, wave, jump, turn_head) | Claude writes keys (idle, walk, run, attack, ...) | – |
+| Output | Spine 4.2 JSON, mp4 / gif, rig web page | Spine 4.2 JSON + atlas + HTML preview | Spine 4.2 JSON + atlas + HTML preview | PSD layers |
+| Measured quality | missing / duplicate / colour mismatch / MAE per run | – | – | paper metrics |
+| GPU | 8 GB + 16 GB for Qwen locally, or RunPod | 8–16 GB (offload) or Apple Silicon | none (APIs) | GPU |
+| Needs | Claude Code CLI | – | Claude (or Gemini for the split) | – |
+| License | **Apache-2.0** | Apache-2.0 | PolyForm **Noncommercial** | Apache-2.0 |
+| Stars | new | 5 | 867 | 6,026 |
+
+Where this one is different: it fills what is hidden behind other parts so parts can move apart, it reports numbers for every
+run, and animation keys are only made from a plan a person approved. Where others are ahead: OCS lets you fix bones by hand in
+the browser and runs on Apple Silicon; spine-animation-ai needs no local GPU and has a reskin tool; See-through is a peer-reviewed
+layer model. None of these were run side by side on the same image, so this table compares features, not quality.
+
 ## Known limitations
 
 - Qwen layers are made at 640 px and scaled up to the source size, so edges can be off by about 0.5 %.
@@ -214,7 +247,7 @@ How they differ in the figure:
 |---|---|---|
 | read (Claude) | 17 s | subscription |
 | count (boundary model, RTX 3070) | 10 s | – |
-| qwen, 11 layers (RunPod 4090 secure, incl. pod start, pip, model download) | 10 min (Qwen itself 5.3 min) | **$0.14** |
+| qwen, 11 layers (RunPod 4090 secure, incl. pod start, pip, model download) | 10 min (Qwen itself 5.3 min) | **$0.14** (free on your own 16 GB+ GPU, not timed yet) |
 | pick (Claude) | 92 s | subscription |
 | fill (Z-Image Turbo, RTX 3070, incl. ~3 min model load) | 4.2 min | – |
 | check + sheet | 6 s | – |

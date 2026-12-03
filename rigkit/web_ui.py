@@ -254,6 +254,9 @@ class Handler(BaseHTTPRequestHandler):
         fill = q.get("fill") or "zimage"
         if fill not in ("zimage", "gpt"):
             raise ValueError("fill must be zimage or gpt")
+        qwen = q.get("qwen") or "auto"
+        if qwen not in ("auto", "local", "cloud"):
+            raise ValueError("qwen must be auto, local or cloud")
         layers = (q.get("layers_from") or "").strip()
         if layers and not Path(layers).is_dir():
             raise ValueError(f"layers folder not found: {layers}")
@@ -281,7 +284,7 @@ class Handler(BaseHTTPRequestHandler):
                 clean_image(data, img)
             except Exception as e:  # noqa: BLE001
                 raise ValueError(f"not a readable image: {e}")
-        argv = SPINE + [str(img), "--name", name, "--fill", fill] + (["--layers-from", layers] if layers else [])
+        argv = SPINE + [str(img), "--name", name, "--fill", fill, "--qwen", qwen] + (["--layers-from", layers] if layers else [])
         jid = start_job(f"Run {name}", argv, run="", env_extra=env)
         if jid is None:
             return self.fail("another job is running", 409)

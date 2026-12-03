@@ -45,12 +45,15 @@ details summary { cursor:pointer; color:var(--mute); margin:8px 0; } #json { wid
     <label>Run name<input id="name" type="text" placeholder="my_char" size="18"></label>
     <label>Fill hidden areas with
       <select id="fill"><option value="zimage">Z-Image Turbo (local, free)</option><option value="gpt">GPT image edit (OpenAI API, about $0.04 per call)</option></select></label>
-    <label>Qwen layers folder (optional)<input id="layers" type="text" placeholder="skip the cloud GPU, folder with layer_0.png ..." size="30"></label>
+    <label>Run Qwen-Image-Layered on
+      <select id="qwen"><option value="auto">Auto (my GPU if it has 16 GB+, else RunPod)</option><option value="local">My GPU</option><option value="cloud">RunPod cloud GPU</option></select></label>
+    <label>Qwen layers folder (optional)<input id="layers" type="text" placeholder="skip the Qwen step, folder with layer_0.png ..." size="30"></label>
     <button id="startBtn" disabled>Start</button>
   </div>
-  <div class="cost" id="cost">Estimated: about <b>17 minutes</b> and <b>$0.14</b> of RunPod cloud GPU for one character (Qwen-Image-Layered), plus a few Claude calls.
+  <div class="cost" id="cost">Qwen-Image-Layered runs on your GPU when it has enough VRAM (free; 16 GB+ recommended), otherwise on RunPod:
+    about <b>17 minutes</b> and <b>$0.14</b> per character on a rented RTX 4090. Plus a few Claude calls either way.
     With <code>GPT</code> fill add about $0.04 per call (14 calls = $0.61 on the example).
-    Stages that already have results are skipped, so starting an existing run again costs nothing; a layers folder skips the cloud GPU.</div>
+    Stages that already have results are skipped, so starting an existing run again costs nothing; a layers folder skips the Qwen step.</div>
 </section>
 
 <section>
@@ -117,14 +120,15 @@ function refreshButtons() {
 $("name").oninput = refreshButtons;
 
 $("startBtn").onclick = async () => {
-  const name = $("name").value, fill = $("fill").value, layers = $("layers").value.trim();
-  if (!layers && !confirm(`Start "${name}"?\nIf this is a new character it uses the cloud GPU (about 17 minutes, $0.14).`)) return;
-  const q = new URLSearchParams({name, fill, layers_from: layers});
+  const name = $("name").value, fill = $("fill").value, qwen = $("qwen").value, layers = $("layers").value.trim();
+  if (!layers && qwen !== "local" && !confirm(`Start "${name}"?
+If this is a new character and your GPU is too small, it uses the RunPod cloud GPU (about 17 minutes, $0.14).`)) return;
+  const q = new URLSearchParams({name, fill, qwen, layers_from: layers});
   try { await api("/api/start?" + q, {method: "POST", body: image}); since = 0; $("log").textContent = ""; poll(); }
   catch (e) { alert(e.message); }
 };
 $("resume").onclick = async () => {
-  const q = new URLSearchParams({run: $("runs").value, fill: $("fill").value, layers_from: $("layers").value.trim()});
+  const q = new URLSearchParams({run: $("runs").value, fill: $("fill").value, qwen: $("qwen").value, layers_from: $("layers").value.trim()});
   try { await api("/api/start?" + q, {method: "POST"}); since = 0; $("log").textContent = ""; poll(); }
   catch (e) { alert(e.message); }
 };

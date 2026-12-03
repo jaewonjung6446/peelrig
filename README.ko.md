@@ -28,7 +28,7 @@ flowchart LR
         direction TB
         SRC["source.png"] --> READ["<b>read</b> · 클로드<br/>큐웬용 설명, 몸 설명,<br/>애니 6개 제안"]
         READ --> COUNT["<b>count</b> · 선택<br/>레이어 수 4~12"]
-        COUNT --> QWEN["<b>qwen</b> · 클라우드 GPU<br/>Qwen-Image-Layered<br/>→ RGBA 레이어 N장"]
+        COUNT --> QWEN["<b>qwen</b> · 내 GPU 또는 RunPod<br/>Qwen-Image-Layered<br/>→ RGBA 레이어 N장"]
     end
     subgraph S2["2 · 파츠"]
         direction TB
@@ -59,7 +59,7 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
 python -m playwright install chromium                     # 또는 설치된 크롬 사용(playwright_channel = "chrome")
 copy config.example.toml config.toml                      # 필요하면 경로 수정
-set RUNPOD_API_KEY=...                                    # 큐웬용 클라우드 GPU
+set RUNPOD_API_KEY=...                                    # 선택: 내 그래픽카드가 큐웬에 모자랄 때만 (아래 참고)
 claude --version                                          # 로그인된 Claude Code CLI (구독 또는 API 키)
 
 python spine.py my_char.png          # 그림 → 파츠 → 뼈, 애니 계획에서 멈춤 (17분쯤, $0.14쯤)
@@ -70,6 +70,9 @@ python spine.py approve my_char      # rig/anim_plan.json 확인 뒤: 애니 만
 `--fill gpt` 는 가려진 곳을 로컬 Z-Image 대신 OpenAI API 로 채우고, `--name` 은 결과 폴더 이름을 정합니다.
 계획을 고치고 싶으면 `rig/anim_plan.json` 을 고쳐 `rig/anim_plan_ok.json` 으로 저장한 뒤 `approve` 를 돌립니다.
 돈 안 드는 드라이런: `python spine.py plan my_char.png`. 멈춘 실행은 같은 명령으로 이어집니다.
+
+큐웬 실행 위치: `--qwen auto`(기본)는 내 그래픽카드 VRAM 이 16GB 이상이면 내 PC 에서, 모자라면 RunPod(`RUNPOD_API_KEY` 가 있을 때만)에서 돌립니다.
+`--qwen local`·`--qwen cloud` 로 정할 수도 있습니다. **RunPod 는 선택 사항입니다.**
 
 ## 웹 화면
 
@@ -119,7 +122,7 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 
 환경 변수 > `config.toml` > 기본값. 전체 목록은 [README.md 의 Settings 표](README.md#settings)와 [`config.example.toml`](config.example.toml).
 주요 값: `IMG_PY`(GPU 쪽 파이썬), `FFMPEG`, `RUNS_DIR`, `HF_HOME`, `QP_CLAUDE`(기본 `opus`), `QWEN_FILL`(기본 `zimage`),
-`QWEN_LAYERS_AUTO`·`BOUNDARY_MODEL`, `ZFILL_LORA`, `RUNPOD_API_KEY`, `QWEN_ANIM_GATE`(기본 1), `QWEN_RIG`(기본 human).
+`QWEN_LAYERS_AUTO`·`BOUNDARY_MODEL`, `ZFILL_LORA`, `QWEN_RUNNER`(기본 auto: local·cloud), `QWEN_LOCAL_MIN_VRAM`(기본 16), `QWEN_LOCAL_OFFLOAD`(기본 auto), `RUNPOD_API_KEY`(선택), `QWEN_ANIM_GATE`(기본 1), `QWEN_RIG`(기본 human).
 
 ## 요구 사양
 
@@ -127,10 +130,13 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 
 - **OS**: Windows 11 에서 검증. 리눅스는 경로·GPU 잠금이 이식되도록 했지만 시험 안 함.
 - **Python**: 3.11 이상 (3.13.5 에서 검증).
-- **로컬 GPU**: CUDA 되는 NVIDIA, **VRAM 8GB** 면 됨(RTX 3070 8GB 검증). Z-Image Turbo 4비트 + CPU 오프로드 약 6GB, 경계 모델 약 1GB. 시스템 램 32GB 권장.
-- **클라우드 GPU**: 잔액 있는 RunPod 계정, RTX 4090 24GB(보안 클라우드, 시간당 약 $0.89) 에서 Qwen-Image-Layered 4비트.
+- **로컬 GPU**: CUDA 되는 NVIDIA. 큐웬 말고는 **VRAM 8GB** 면 됨(RTX 3070 8GB 검증). Z-Image Turbo 4비트 + CPU 오프로드 약 6GB, 경계 모델 약 1GB. 시스템 램 32GB 권장.
+- **Qwen-Image-Layered** (셋 중 하나):
+  - **내 그래픽카드, VRAM 16GB 이상** (24GB 면 오프로드 없이) — 무료. 클라우드에서 돌리는 것과 같은 4비트 스크립트이지만, 내 PC 경로는 새로 넣어서 16·24GB 카드에서 시간은 아직 재지 않았습니다(예시는 클라우드로 만듦).
+  - **RunPod (선택)** — 잔액 있는 계정, RTX 4090 24GB 보안 클라우드, 시간당 약 $0.89 (캐릭터당 $0.14).
+  - **둘 다 없으면** — 다른 도구로 만든 레이어(`layer_0.png ...`)를 `--layers-from` 으로.
 - **디스크**: Hugging Face 캐시 약 30GB + 실행마다 약 50MB.
-- **CLI**: 로그인된 Claude Code(`claude`) — 클로드 구독 또는 API. 선택: `QWEN_FILL=gpt` 용 OpenAI API 키. `ssh`·`tar`, 렌더용 ffmpeg, 크롬 또는 Playwright Chromium.
+- **CLI**: 로그인된 Claude Code(`claude`) — 클로드 구독 또는 API. 선택: `QWEN_FILL=gpt` 용 OpenAI API 키. `ssh`·`tar`(RunPod 쓸 때만), 렌더용 ffmpeg, 크롬 또는 Playwright Chromium.
 
 ## 예시: `examples/lantern_bot`
 
@@ -163,6 +169,28 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 - 그래서 쉬는 자세가 원화와 같아야 하고 파츠가 쓸 만하면 되는 경우는 Z-Image, 파츠를 떼어 움직일 때의 완성도가 중요하고 약간의 변형과 소액 API 비용을
   받아들이면 GPT 가 낫습니다. 캐릭터 한 명을 한 번씩 돌린 결과라 벤치마크는 아닙니다.
 
+## 비슷한 프로젝트와 비교
+
+그림 한 장에서 스파인 리깅까지 가는 공개 프로젝트 (2026-12-03 확인, 별 수는 GitHub 기준):
+
+| | **qwen-spine-rig** (이것) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
+|---|---|---|---|---|
+| 입력 | 그림 한 장 | 그림 한 장 | 나눠진 파츠 PNG (또는 Gemini 로 나누기) | 애니 그림 한 장 |
+| 레이어 나누기 | Qwen-Image-Layered + 클로드가 파츠 고르기·이름 | See-through | Gemini 스프라이트 시트 + 연결 성분 | 자체 모델 (SIGGRAPH 2026) |
+| 가려진 곳 | **채움** (Z-Image 인페인트 또는 GPT) | 안 채움 | 안 채움 | 일부 (2.5D 레이어) |
+| 뼈 | 클로드가 배치, 팔다리 3뼈·IK·physics | 사람이 관절을 끌어 놓음 | SIFT/RANSAC 위치 + JSON | – (레이어만) |
+| 애니 | 6개 (idle·move·attack·skill·hit·death), **사람이 계획 승인 뒤** | 프리셋 (idle·walk·wave·jump·turn_head) | 클로드가 키 작성 (idle·walk·run·attack 등) | – |
+| 결과 | 스파인 4.2 JSON, mp4·gif, 리깅 웹 페이지 | 스파인 4.2 JSON + 아틀라스 + HTML 미리보기 | 스파인 4.2 JSON + 아틀라스 + HTML 미리보기 | PSD 레이어 |
+| 품질 수치 | 실행마다 빠짐·중복·색 어긋남·MAE | – | – | 논문 지표 |
+| GPU | 8GB + 큐웬은 내 PC 16GB 또는 RunPod | 8~16GB(오프로드) 또는 애플 실리콘 | 없음 (API) | GPU |
+| 필요한 것 | Claude Code CLI | – | 클로드 (나누기는 Gemini) | – |
+| 라이선스 | **Apache-2.0** | Apache-2.0 | PolyForm **비상업** | Apache-2.0 |
+| 별 | 새로 공개 | 5 | 867 | 6,026 |
+
+이 프로젝트가 다른 점: 다른 파츠 뒤에 가려진 곳을 채워 파츠를 떼어 움직일 수 있고, 실행마다 수치를 남기고, 애니 키는 사람이 승인한 계획으로만 만듭니다.
+다른 프로젝트가 앞선 점: OCS 는 브라우저에서 뼈를 손으로 고칠 수 있고 애플 실리콘에서도 돕니다. spine-animation-ai 는 로컬 GPU 가 필요 없고 스킨 바꾸기 도구가 있습니다. See-through 는 학회 심사를 거친 레이어 모델입니다.
+같은 그림으로 나란히 돌려 본 것은 아니어서, 이 표는 기능 비교이고 품질 비교가 아닙니다.
+
 ## 알려진 한계
 
 - 큐웬 레이어는 640px 로 만들어 원화 크기로 키우므로 가장자리가 0.5% 안팎 어긋날 수 있습니다.
@@ -179,7 +207,7 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 |---|---|---|
 | read (클로드) | 17초 | 구독 |
 | count (경계 모델, RTX 3070) | 10초 | – |
-| qwen 11레이어 (RunPod 4090 보안, 포드 띄우기·pip·모델 받기 포함) | 10분 (큐웬 자체 5.3분) | **$0.14** |
+| qwen 11레이어 (RunPod 4090 보안, 포드 띄우기·pip·모델 받기 포함) | 10분 (큐웬 자체 5.3분) | **$0.14** (내 16GB 이상 그래픽카드면 무료, 시간 미측정) |
 | pick (클로드) | 92초 | 구독 |
 | 채우기 (Z-Image Turbo, RTX 3070, 모델 불러오기 약 3분 포함) | 4.2분 | – |
 | 검사 + 시트 | 6초 | – |
