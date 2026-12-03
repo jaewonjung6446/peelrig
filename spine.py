@@ -1,4 +1,4 @@
-r"""qwen-spine-rig, short commands.
+r"""PeelRig, short commands.
 
   python spine.py my_char.png            image -> parts -> bones -> animation plan (stops for your approval)
   python spine.py approve my_char        approve rig/anim_plan.json as it is, then animate and render
@@ -7,7 +7,9 @@ r"""qwen-spine-rig, short commands.
 
 Options for the first form:
   --name NAME          run name (default: image file name without extension)
-  --layers-from DIR    use existing Qwen layers (layer_0.png ...) and skip the cloud GPU
+  --layers-from DIR    use existing Qwen layers (layer_0.png ...) and skip the Qwen step
+  --qwen auto|local|cloud   where Qwen-Image-Layered runs: your GPU, RunPod, or auto (local if the GPU has
+                       enough VRAM, see QWEN_LOCAL_MIN_VRAM; default)
   --fill zimage|gpt    fill hidden areas locally (default) or with the OpenAI API
 
 To change the plan before approving, edit rig/anim_plan.json and save it as rig/anim_plan_ok.json yourself,
@@ -54,12 +56,14 @@ def find_run(name):
     return max(hits, key=lambda p: p.stat().st_mtime)
 
 
-def make(image, name, layers_from, fill):
+def make(image, name, layers_from, fill, qwen=None):
     env = dict(os.environ)
     if fill:
         env["QWEN_FILL"] = fill
+    if qwen:
+        env["QWEN_RUNNER"] = qwen
     src = str(Path(image).resolve())
-    if layers_from:   # no cloud step
+    if layers_from:   # no Qwen step
         rc = pipe("run", name, "--src", src, "--layers-from", layers_from, "--to", "anim", env=env)
     else:
         rc = (pipe("run", name, "--src", src, "--to", "count", env=env)
@@ -114,10 +118,11 @@ def main():
     ap.add_argument("--name")
     ap.add_argument("--layers-from")
     ap.add_argument("--fill", choices=["zimage", "gpt"])
+    ap.add_argument("--qwen", choices=["auto", "local", "cloud"])
     a = ap.parse_args()
     if not Path(a.image).is_file():
         sys.exit(f"image not found: {a.image}")
-    return make(a.image, a.name or Path(a.image).stem, a.layers_from, a.fill)
+    return make(a.image, a.name or Path(a.image).stem, a.layers_from, a.fill, a.qwen)
 
 
 if __name__ == "__main__":

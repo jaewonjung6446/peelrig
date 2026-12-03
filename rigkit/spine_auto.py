@@ -1,4 +1,4 @@
-"""Animation helpers for the rig page (trimmed for qwen-spine-rig).
+"""Animation helpers for the rig page (trimmed for PeelRig).
 
 Kept from the original natural-language spine workflow: the headless rig page driver (Page), the base project builder,
 the Claude animation-key writer (anim_edit + apply) and the render / Spine 4.2 JSON export (render).

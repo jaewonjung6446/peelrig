@@ -80,7 +80,7 @@ PORT = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 
 s, d = req("GET", "/")
-check("index page", s == 200 and b"qwen-spine-rig" in d)
+check("index page", s == 200 and b"PeelRig" in d)
 s, j = jget("/api/runs")
 check("run list", s == 200 and [r["name"] for r in j] == ["demo"] and j[0]["stamp"] == "1203", j)
 s, j = jget("/api/run?id=qwenbf_1203_demo")

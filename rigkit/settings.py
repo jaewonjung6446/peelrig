@@ -1,4 +1,4 @@
-"""Shared settings for qwen-spine-rig.
+"""Shared settings for PeelRig.
 
 Lookup order for every key: environment variable > config.toml (repo root, or the file named by QSR_CONFIG) > default.
 Keys in config.toml are the same names in lower case (e.g. `img_py = "..."`). See config.example.toml.
