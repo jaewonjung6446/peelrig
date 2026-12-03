@@ -20,21 +20,33 @@ Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 
 
 ## 흐름
 
+```mermaid
+flowchart LR
+    subgraph S1["1 · 레이어"]
+        direction TB
+        SRC["source.png"] --> READ["<b>read</b> · 클로드<br/>큐웬용 설명, 몸 설명,<br/>애니 6개 제안"]
+        READ --> COUNT["<b>count</b> · 선택<br/>레이어 수 4~12"]
+        COUNT --> QWEN["<b>qwen</b> · 클라우드 GPU<br/>Qwen-Image-Layered<br/>→ RGBA 레이어 N장"]
+    end
+    subgraph S2["2 · 파츠"]
+        direction TB
+        PICK["<b>pick</b> · 클로드<br/>레이어 → 파츠 이름,<br/>앞뒤 순서"] --> FILL["<b>fill</b> · 로컬 GPU<br/>원화 픽셀 +<br/>Z-Image 인페인트"]
+        FILL --> CHECK["<b>check</b><br/>빠짐·중복·MAE,<br/>앞뒤 순서 고치기"]
+        CHECK --> SHEET["<b>sheet</b><br/>parts_assembled.jpg"]
+    end
+    subgraph S3["3 · 리깅과 애니"]
+        direction TB
+        RIG["<b>anim</b> · 클로드 뼈<br/>팔다리 3뼈, IK,<br/>physics, 메시"] --> PLAN{{"애니 계획<br/>여기서 멈춤"}}
+        PLAN -- "spine.py approve" --> RENDER["<b>render</b><br/>애니별 mp4·gif,<br/>스파인 4.2 JSON"]
+    end
+    S1 --> S2 --> S3
 ```
- source.png (투명 배경 또는 흰 바탕)
-     │
- [read]    클로드가 그림을 보고 큐웬용 영어 설명·몸 설명·애니 6개 제안                        read.json
- [count]   경계 모델로 레이어 수 4~12 결정 (선택, QWEN_LAYERS_AUTO=1)                          bcount/
- [qwen]    클라우드 GPU(RunPod)에서 Qwen-Image-Layered 4비트 → RGBA 레이어 N장                 qwen/
- [pick]    클로드가 어느 레이어를 어느 파츠로 쓸지·이름·앞뒤 순서 결정                           pick.json
- [fill]    파츠 = 고른 레이어 + 원화 픽셀, 가려져 모자란 곳만 Z-Image Turbo 인페인트(로컬)      parts/, zfill.json
- [check]   수치: 빠짐·중복·색 어긋남·조립 MAE, 앞뒤 순서 고치기                                  check.json
- [sheet]   파츠 시트 + 원화 | 조립 한 장                                                         parts_assembled.jpg
- [anim]    리깅: 클로드 뼈·팔다리 3뼈·발 IK·physics·관절 캡·가중치 메시                          rig/rig_bones.png
-           → 스파인 4.2 기본 자세 JSON                                                           rig/spine/skeleton.json
-           → 애니 계획(anim_plan.json)만 쓰고 멈춤 — 승인 전엔 키를 만들지 않음
- [render]  승인 뒤: 키 → 애니별 mp4·gif, 애니 들어간 스파인 4.2 JSON
-```
+
+| 단계 묶음 | 결과 폴더에 생기는 파일 |
+|---|---|
+| 1 · 레이어 | `read.json`, `bcount/`, `qwen/layer_*.png`, `qwen_sheet.jpg` |
+| 2 · 파츠 | `pick.json`, `parts/*.png`, `zfill.json`, `check.json`, `parts_assembled.jpg` |
+| 3 · 리깅과 애니 | `rig/rig_bones.png`, `rig/spine/skeleton.json`, `rig/anim_plan.json` → 승인 뒤 `*.mp4`, `rig/skeleton_anim.json` |
 
 ## 빠른 시작
 
@@ -48,15 +60,25 @@ copy config.example.toml config.toml                      # 필요하면 경로 
 set RUNPOD_API_KEY=...                                    # 큐웬용 클라우드 GPU
 claude --version                                          # 로그인된 Claude Code CLI (구독 또는 API 키)
 
-python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count   # 1) 그림 읽기(+레이어 수)
-python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # 2) 클라우드 큐웬 (끝나면 포드 지움)
-python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # 3) 고르기→채우기→검사→시트→뼈, 애니 계획에서 멈춤
-# 4) 계획을 확인·수정해 anim_plan_ok.json 으로 저장한 뒤
-python qwen_pipeline/qwen_pipeline.py run my_char --from anim
+python spine.py my_char.png          # 그림 → 파츠 → 뼈, 애니 계획에서 멈춤 (17분쯤, $0.14쯤)
+python spine.py approve my_char      # rig/anim_plan.json 확인 뒤: 애니 만들고 영상 뽑기
 ```
 
-돈 안 드는 드라이런: `plan my_char`, `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
-큐웬 레이어가 이미 있으면 `--layers-from <폴더>` 로 클라우드를 건너뜁니다.
+옵션: `--layers-from <폴더>` 는 이미 있는 큐웬 레이어(`layer_0.png ...`)를 써서 클라우드를 건너뜁니다.
+`--fill gpt` 는 가려진 곳을 로컬 Z-Image 대신 OpenAI API 로 채우고, `--name` 은 결과 폴더 이름을 정합니다.
+계획을 고치고 싶으면 `rig/anim_plan.json` 을 고쳐 `rig/anim_plan_ok.json` 으로 저장한 뒤 `approve` 를 돌립니다.
+돈 안 드는 드라이런: `python spine.py plan my_char.png`. 멈춘 실행은 같은 명령으로 이어집니다.
+
+<details><summary>단계별 명령 (<code>spine.py</code> 가 안에서 부르는 것)</summary>
+
+```bash
+python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count   # 그림 읽기(+레이어 수)
+python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # 클라우드 큐웬 (끝나면 포드 지움)
+python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # 고르기→채우기→검사→시트→뼈→계획
+python qwen_pipeline/qwen_pipeline.py run my_char --from anim                     # anim_plan_ok.json 이 있을 때
+```
+다른 드라이런: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
+</details>
 
 ## 단계
 

@@ -1,6 +1,7 @@
 # Architecture
 
 ```
+spine.py                  short commands: `spine.py image.png`, `spine.py approve <name>`, `spine.py plan image.png`
 qwen_pipeline/            stage driver and the Qwen-specific steps
   qwen_pipeline.py        run / qwen-batch / plan / all / estimate; stages read → count → qwen → pick → gpt(fill) → check → sheet → anim → render → send
   boundary_count.py       count: boundary map → piece tree → layer count (needs BOUNDARY_MODEL)
@@ -44,7 +45,7 @@ rigkit/                   rig and animation helpers (trimmed from a larger spine
 `qwen_rig.anim` never writes animation keys on its own. Without `rig/anim_plan_ok.json` it writes `rig/anim_plan.json`
 (the six proposed animations: idle, move, attack, skill, hit, death) and exits with code 3; `qwen_pipeline.py` stops there.
 Review the plan, save the approved version as `anim_plan_ok.json` (same format; add `dur` per animation if you want),
-then run `python qwen_pipeline/qwen_pipeline.py run <name> --from anim`. `QWEN_ANIM_GATE=0` turns the gate off.
+then run `python spine.py approve <name>` (or `python qwen_pipeline/qwen_pipeline.py run <name> --from anim`). `QWEN_ANIM_GATE=0` turns the gate off.
 
 ## Fill (zfill) in short
 

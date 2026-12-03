@@ -20,21 +20,33 @@ Note: the Spine 4.2 JSON *with* animations failed to export in this run (videos/
 
 ## Pipeline
 
+```mermaid
+flowchart LR
+    subgraph S1["1 · layers"]
+        direction TB
+        SRC["source.png"] --> READ["<b>read</b> · Claude<br/>caption, body notes,<br/>6 animation ideas"]
+        READ --> COUNT["<b>count</b> · optional<br/>layer count 4–12"]
+        COUNT --> QWEN["<b>qwen</b> · cloud GPU<br/>Qwen-Image-Layered<br/>→ N RGBA layers"]
+    end
+    subgraph S2["2 · parts"]
+        direction TB
+        PICK["<b>pick</b> · Claude<br/>layers → named parts,<br/>z-order"] --> FILL["<b>fill</b> · local GPU<br/>source pixels +<br/>Z-Image inpaint"]
+        FILL --> CHECK["<b>check</b><br/>missing, duplicate,<br/>MAE, z-order fix"]
+        CHECK --> SHEET["<b>sheet</b><br/>parts_assembled.jpg"]
+    end
+    subgraph S3["3 · rig and animation"]
+        direction TB
+        RIG["<b>anim</b> · Claude bones<br/>3-bone limbs, IK,<br/>physics, mesh"] --> PLAN{{"animation plan<br/>stops here"}}
+        PLAN -- "spine.py approve" --> RENDER["<b>render</b><br/>mp4 / gif per animation,<br/>Spine 4.2 JSON"]
+    end
+    S1 --> S2 --> S3
 ```
- source.png (transparent or plain white background)
-     │
- [read]    Claude looks at the image → English caption for Qwen, body notes, 6 animation ideas        read.json
- [count]   boundary model → how many layers (4..12)          (optional, QWEN_LAYERS_AUTO=1)             bcount/
- [qwen]    Qwen-Image-Layered 4-bit on a rented cloud GPU (RunPod) → N RGBA layers                       qwen/
- [pick]    Claude chooses which layers become which parts, names them, sets z-order                     pick.json
- [fill]    part = chosen layers + source pixels; hidden gaps inpainted by Z-Image Turbo (local GPU)     parts/, zfill.json
- [check]   metrics: missing / duplicated / mismatched pixels, assembly MAE; z-order fix                 check.json
- [sheet]   parts sheet + source | assembled                                                              parts_assembled.jpg
- [anim]    rig: Claude bones, 3-bone limbs, foot IK, physics, joint caps, weighted mesh                 rig/rig_bones.png
-           → Spine 4.2 setup-pose JSON                                                                  rig/spine/skeleton.json
-           → animation PLAN only (anim_plan.json) — stops here until you approve it
- [render]  after approval: keys → mp4 / gif per animation, Spine 4.2 JSON with animations
-```
+
+| Stage group | Files in the run folder |
+|---|---|
+| 1 · layers | `read.json`, `bcount/`, `qwen/layer_*.png`, `qwen_sheet.jpg` |
+| 2 · parts | `pick.json`, `parts/*.png`, `zfill.json`, `check.json`, `parts_assembled.jpg` |
+| 3 · rig and animation | `rig/rig_bones.png`, `rig/spine/skeleton.json`, `rig/anim_plan.json` → after approval `*.mp4`, `rig/skeleton_anim.json` |
 
 ## Quick start
 
@@ -48,19 +60,25 @@ copy config.example.toml config.toml                      # edit paths if needed
 set RUNPOD_API_KEY=...                                    # cloud GPU for Qwen-Image-Layered
 claude --version                                          # Claude Code CLI, logged in (subscription or API key)
 
-# 1) read the image (and count layers if QWEN_LAYERS_AUTO=1)
-python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count
-# 2) Qwen layers on one cloud pod (pod is deleted at the end, even on failure)
-python qwen_pipeline/qwen_pipeline.py qwen-batch my_char
-# 3) pick → fill → check → sheet → rig; stops at the animation plan
-python qwen_pipeline/qwen_pipeline.py run my_char --to anim
-# 4) approve the plan, then animate and render
-copy runs\qwenbf_<MMDD>_my_char\rig\anim_plan.json runs\qwenbf_<MMDD>_my_char\rig\anim_plan_ok.json
-python qwen_pipeline/qwen_pipeline.py run my_char --from anim
+python spine.py my_char.png          # image -> parts -> bones, stops at the animation plan (~17 min, ~$0.14)
+python spine.py approve my_char      # after checking rig/anim_plan.json: animate and render
 ```
 
-Dry runs (no cost): `python qwen_pipeline/qwen_pipeline.py plan my_char`, `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
-If you already have Qwen layers (`layer_0.png ...`), pass `--layers-from <folder>` and skip the cloud.
+Options: `--layers-from <folder>` uses Qwen layers you already have (`layer_0.png ...`) and skips the cloud GPU;
+`--fill gpt` fills hidden areas with the OpenAI API instead of local Z-Image; `--name` sets the run name.
+To change the plan first, edit `rig/anim_plan.json`, save it as `rig/anim_plan_ok.json`, then run `approve`.
+Dry run (no cost): `python spine.py plan my_char.png`. A stopped run resumes with the same command.
+
+<details><summary>Stage by stage (what <code>spine.py</code> runs)</summary>
+
+```bash
+python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count   # read (+ layer count)
+python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # Qwen layers on one cloud pod
+python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # pick -> fill -> check -> sheet -> bones -> plan
+python qwen_pipeline/qwen_pipeline.py run my_char --from anim                     # after anim_plan_ok.json exists
+```
+More dry runs: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
+</details>
 
 ## Stages
 
