@@ -3,6 +3,7 @@ r"""qwen-spine-rig, short commands.
   python spine.py my_char.png            image -> parts -> bones -> animation plan (stops for your approval)
   python spine.py approve my_char        approve rig/anim_plan.json as it is, then animate and render
   python spine.py plan my_char.png       dry run: stages, layer count, fill mode (no cost)
+  python spine.py web [--port 7860]      local web page: upload, watch, edit the plan, approve, view results
 
 Options for the first form:
   --name NAME          run name (default: image file name without extension)
@@ -41,6 +42,12 @@ def runs_dir():
 
 def find_run(name):
     """Newest run folder for this name (folders are <prefix>_<MMDD>_<name>)."""
+    stamp = os.environ.get("QWEN_STAMP")   # a web/resume job pins the run folder date
+    if stamp:
+        for pre in ("qwenbf", "qwenpipe"):
+            p = runs_dir() / f"{pre}_{stamp}_{name}"
+            if p.is_dir():
+                return p
     hits = [p for p in runs_dir().glob(f"*_{name}") if p.is_dir() and p.name.split("_", 2)[-1] == name]
     if not hits:
         sys.exit(f"no run folder for '{name}' in {runs_dir()}")
@@ -88,6 +95,15 @@ def main():
         ap = argparse.ArgumentParser(prog="spine.py approve")
         ap.add_argument("name")
         return approve(ap.parse_args(sys.argv[2:]).name)
+    if cmd == "web":
+        ap = argparse.ArgumentParser(prog="spine.py web")
+        ap.add_argument("--port", type=int, default=7860)
+        ap.add_argument("--host", default="127.0.0.1", help="default: this computer only")
+        ap.add_argument("--no-browser", action="store_true")
+        a = ap.parse_args(sys.argv[2:])
+        sys.path.insert(0, str(ROOT / "rigkit"))
+        import web_ui
+        return web_ui.serve(a.host, a.port, not a.no_browser)
     if cmd == "plan":
         ap = argparse.ArgumentParser(prog="spine.py plan")
         ap.add_argument("image_or_name")

@@ -1,7 +1,7 @@
 # Architecture
 
 ```
-spine.py                  short commands: `spine.py image.png`, `spine.py approve <name>`, `spine.py plan image.png`
+spine.py                  short commands: `spine.py image.png`, `spine.py approve <name>`, `spine.py plan image.png`, `spine.py web`
 qwen_pipeline/            stage driver and the Qwen-specific steps
   qwen_pipeline.py        run / qwen-batch / plan / all / estimate; stages read → count → qwen → pick → gpt(fill) → check → sheet → anim → render → send
   boundary_count.py       count: boundary map → piece tree → layer count (needs BOUNDARY_MODEL)
@@ -20,6 +20,7 @@ rigkit/                   rig and animation helpers (trimmed from a larger spine
   mesh_skin.py, mesh_ai.py   stretchy weighted meshes so neighbouring parts bend together (no gaps at joints)
   seam_fill.py, edge_clean.py, edges.py, shading.py, part_tidy.py   gap filling at seams, edge clean-up, lit fill
   spine_auto.py           headless rig page driver (Playwright), Claude animation keys, render, Spine 4.2 JSON
+  web_ui.py, web_ui.html  local web page (`spine.py web`): upload, live log, plan editor, approve; calls spine.py in a subprocess
   rig_page.py, rig_template.html   single-file rig / animation web page (rig.html) used for preview and export
   boundary_net.py, boundary_label.py   boundary network definition + piece tree, overview drawings
   gpt_img.py              optional OpenAI image edit client (QWEN_FILL=gpt)

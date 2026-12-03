@@ -6,6 +6,8 @@ and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animat
 
 [한국어 README](README.ko.md)
 
+**[Try in the browser](https://jaewonjung6446.github.io/qwen-spine-rig/)** (interactive rig and animation page, no install) · run your own images locally with the [Web UI](#web-ui)
+
 ![Z-Image fill vs GPT fill](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
 
 | Source | Qwen layers | Bones |
@@ -68,6 +70,24 @@ Options: `--layers-from <folder>` uses Qwen layers you already have (`layer_0.pn
 `--fill gpt` fills hidden areas with the OpenAI API instead of local Z-Image; `--name` sets the run name.
 To change the plan first, edit `rig/anim_plan.json`, save it as `rig/anim_plan_ok.json`, then run `approve`.
 Dry run (no cost): `python spine.py plan my_char.png`. A stopped run resumes with the same command.
+
+## Web UI
+
+```bash
+python spine.py web            # opens http://127.0.0.1:7860/ ; options: --port 7860  --host 127.0.0.1  --no-browser
+```
+
+![Web UI](docs/img/web_ui.png)
+
+One page for the whole flow: drop an image (and pick the fill mode, optionally a Qwen layers folder), press **Start**,
+watch the live log, look at the layers / parts / bones, edit the animation plan in the table (or as JSON), press
+**Approve this plan**, then play the animations and open the interactive `rig.html`. Past runs can be reopened and resumed.
+
+- It only uses the Python standard library and calls `spine.py` in a subprocess, one job at a time. It listens on `127.0.0.1` only
+  and serves files from `RUNS_DIR` only.
+- Starting a new character uses the cloud GPU (about 17 minutes, $0.14, shown before you start). Stages that already have results are
+  skipped, so resuming a finished run costs nothing.
+- Tests (no GPU or cloud needed): `python tests/test_web_ui.py`.
 
 <details><summary>Stage by stage (what <code>spine.py</code> runs)</summary>
 

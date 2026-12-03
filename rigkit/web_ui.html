@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qwen-spine-rig</title>
+<style>
+:root { --bg:#f6f7f9; --card:#fff; --line:#dfe3e8; --ink:#1d2430; --mute:#667085; --acc:#2563eb; --ok:#15803d; --bad:#b91c1c; }
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+header { padding:14px 24px; background:#111827; color:#fff; display:flex; align-items:baseline; gap:14px; }
+header h1 { margin:0; font-size:18px; } header span { color:#9ca3af; }
+main { max-width:1100px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+h2 { margin:0 0 10px; font-size:15px; }
+.row { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+label { display:grid; gap:4px; font-size:12px; color:var(--mute); }
+input[type=text], select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--acc); background:var(--acc); color:#fff; cursor:pointer; }
+button.alt { background:#fff; color:var(--acc); } button:disabled { opacity:.45; cursor:default; }
+#drop { border:2px dashed #b6bfcc; border-radius:10px; padding:22px; text-align:center; color:var(--mute); cursor:pointer; min-width:260px; flex:1; }
+#drop.over { border-color:var(--acc); background:#eff6ff; } #drop img { max-height:120px; display:block; margin:0 auto 6px; }
+.cost { background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; padding:8px 12px; font-size:13px; margin-top:12px; }
+#log { background:#0b1020; color:#cbd5e1; font:12px/1.4 Consolas,monospace; padding:10px; border-radius:8px; height:220px; overflow:auto; white-space:pre-wrap; margin:10px 0 0; }
+.state { font-weight:600; } .state.running { color:var(--acc); } .state.done { color:var(--ok); } .state.failed { color:var(--bad); }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+figure { margin:0; } figure img { width:100%; max-height:340px; object-fit:contain; background:#e5e7eb; border-radius:8px; display:block; }
+figcaption { font-size:12px; color:var(--mute); margin-top:4px; }
+table { border-collapse:collapse; width:100%; } th, td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+td textarea { width:100%; min-height:54px; } .anims { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+.anims video, .anims img { width:100%; border-radius:8px; background:#e5e7eb; }
+.mute { color:var(--mute); } .hide { display:none; } code { background:#eef0f3; padding:1px 5px; border-radius:4px; }
+details summary { cursor:pointer; color:var(--mute); margin:8px 0; } #json { width:100%; height:200px; font:12px Consolas,monospace; }
+</style>
+</head>
+<body>
+<header><h1>qwen-spine-rig</h1><span>one 2D character image to cut-out parts, bones and animations</span></header>
+<main>
+
+<section id="startBox">
+  <h2>1. Start a run</h2>
+  <div class="row">
+    <div id="drop"><div id="dropText">Drop a character image here, or click to choose<br><small>PNG with a transparent or plain background works best</small></div></div>
+    <input id="file" type="file" accept="image/*" class="hide">
+    <label>Run name<input id="name" type="text" placeholder="my_char" size="18"></label>
+    <label>Fill hidden areas with
+      <select id="fill"><option value="zimage">Z-Image Turbo (local, free)</option><option value="gpt">GPT image edit (OpenAI API, about $0.04 per call)</option></select></label>
+    <label>Qwen layers folder (optional)<input id="layers" type="text" placeholder="skip the cloud GPU, folder with layer_0.png ..." size="30"></label>
+    <button id="startBtn" disabled>Start</button>
+  </div>
+  <div class="cost" id="cost">Estimated: about <b>17 minutes</b> and <b>$0.14</b> of RunPod cloud GPU for one character (Qwen-Image-Layered), plus a few Claude calls.
+    With <code>GPT</code> fill add about $0.04 per call (14 calls = $0.61 on the example).
+    Stages that already have results are skipped, so starting an existing run again costs nothing; a layers folder skips the cloud GPU.</div>
+</section>
+
+<section>
+  <h2>Progress <span class="state" id="jobState"></span> <span class="mute" id="jobTitle"></span></h2>
+  <div class="mute" id="jobHint">Nothing running.</div>
+  <pre id="log">(log appears here)</pre>
+</section>
+
+<section>
+  <h2>Past runs</h2>
+  <div class="row">
+    <label>Run<select id="runs" style="min-width:320px"></select></label>
+    <button class="alt" id="reload">Refresh</button>
+    <button class="alt" id="resume">Resume this run</button>
+  </div>
+</section>
+
+<div id="result" class="hide">
+  <section><h2>2. Parts and bones</h2><div class="grid" id="imgs"></div><div class="mute" id="layerCount"></div></section>
+
+  <section id="planBox">
+    <h2>3. Animation plan <span class="mute" id="planState"></span></h2>
+    <p class="mute" style="margin-top:0">Animations are only made after you approve this plan. Edit the text in the table (or the JSON below), then approve.</p>
+    <table id="planTable"></table>
+    <details><summary>Edit as JSON</summary><textarea id="json" spellcheck="false"></textarea></details>
+    <div class="cost">Approving runs the animation and render stages: several Claude calls and a few minutes, no cloud GPU cost. If this run already has animations, they are redone from the plan (old results are renamed <code>*.old_&lt;time&gt;</code>).</div>
+    <p><button id="approveBtn">Approve this plan</button></p>
+  </section>
+
+  <section><h2>4. Animations</h2><div class="anims" id="anims"></div><p id="links"></p></section>
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let image = null, curRun = null, since = 0, jobId = 0, running = false, plan = null, lastRunOfJob = "";
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+async function api(path, opts) {
+  const r = await fetch(path, opts); const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText); return j;
+}
+const furl = (run, p) => "/files/" + encodeURIComponent(run) + "/" + p.split("/").map(encodeURIComponent).join("/");
+
+/* upload */
+const drop = $("drop");
+drop.onclick = () => $("file").click();
+$("file").onchange = e => pick(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); pick(e.dataTransfer.files[0]); };
+function pick(f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  image = f;
+  $("dropText").innerHTML = `<img src="${URL.createObjectURL(f)}">${esc(f.name)}`;
+  if (!$("name").value) $("name").value = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 40);
+  refreshButtons();
+}
+function refreshButtons() {
+  $("startBtn").disabled = running || !image || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test($("name").value);
+  $("resume").disabled = running || !$("runs").value;
+  $("approveBtn").disabled = running || !plan;
+}
+$("name").oninput = refreshButtons;
+
+$("startBtn").onclick = async () => {
+  const name = $("name").value, fill = $("fill").value, layers = $("layers").value.trim();
+  if (!layers && !confirm(`Start "${name}"?\nIf this is a new character it uses the cloud GPU (about 17 minutes, $0.14).`)) return;
+  const q = new URLSearchParams({name, fill, layers_from: layers});
+  try { await api("/api/start?" + q, {method: "POST", body: image}); since = 0; $("log").textContent = ""; poll(); }
+  catch (e) { alert(e.message); }
+};
+$("resume").onclick = async () => {
+  const q = new URLSearchParams({run: $("runs").value, fill: $("fill").value, layers_from: $("layers").value.trim()});
+  try { await api("/api/start?" + q, {method: "POST"}); since = 0; $("log").textContent = ""; poll(); }
+  catch (e) { alert(e.message); }
+};
+
+/* job polling */
+async function poll() {
+  let j;
+  try { j = await api("/api/job?since=" + since); } catch (e) { return setTimeout(poll, 2000); }
+  if (j.id !== jobId) { jobId = j.id; since = 0; if (j.lines.length === 0) $("log").textContent = ""; }
+  if (j.lines.length) {
+    const log = $("log"), atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
+    log.textContent += (log.textContent ? "\n" : "") + j.lines.join("\n");
+    if (atEnd) log.scrollTop = log.scrollHeight;
+  }
+  since = j.next;
+  const was = running; running = j.state === "running";
+  $("jobState").textContent = j.state === "idle" ? "" : j.state; $("jobState").className = "state " + j.state;
+  $("jobTitle").textContent = j.title ? `${j.title} (${j.elapsed} s)` : "";
+  $("jobHint").textContent = running ? "Working. This page can stay open; the job keeps running if you close it." : (j.state === "idle" ? "Nothing running." : "");
+  refreshButtons();
+  if (was && !running) { await loadRuns(); if (j.run) $("runs").value = j.run; else selectNewest(); loadRun(); }
+  setTimeout(poll, running ? 1500 : 4000);
+}
+
+/* runs */
+async function loadRuns(keep) {
+  const list = await api("/api/runs"), sel = $("runs"), cur = keep || sel.value;
+  sel.innerHTML = list.map(r => `<option value="${esc(r.id)}">${esc(r.name)}  (${esc(r.stamp)})</option>`).join("");
+  if (list.some(r => r.id === cur)) sel.value = cur;
+  refreshButtons(); return list;
+}
+function selectNewest() { const o = $("runs").options[0]; if (o) $("runs").value = o.value; }
+$("reload").onclick = async () => { await loadRuns(); loadRun(); };
+$("runs").onchange = loadRun;
+
+async function loadRun() {
+  const id = $("runs").value; if (!id) { $("result").classList.add("hide"); return; }
+  const r = await api("/api/run?id=" + encodeURIComponent(id)); curRun = r;
+  $("result").classList.remove("hide");
+  const names = {source: "Source", qwen_sheet: "Qwen layers", parts_assembled: "Parts (assembled)", rig_bones: "Bones"};
+  $("imgs").innerHTML = Object.entries(r.images).map(([k, p]) =>
+    `<figure><a href="${furl(id, p)}" target="_blank"><img src="${furl(id, p)}?t=${Math.round(r.mtime)}" alt="${names[k]}"></a><figcaption>${names[k]}</figcaption></figure>`).join("");
+  $("layerCount").textContent = r.layers ? `${r.layers} Qwen layers` : "";
+  plan = r.plan; $("planBox").classList.toggle("hide", !plan);
+  if (plan) renderPlan();
+  $("planState").textContent = r.plan_approved ? "(approved)" : "(waiting for your approval)";
+  $("anims").innerHTML = r.anims.map(a => `<figure>${a.mp4 ? `<video src="${furl(id, a.mp4)}" autoplay loop muted playsinline controls></video>` : `<img src="${furl(id, a.gif)}">`}<figcaption>${esc(a.name)}${a.gif && a.mp4 ? ` &middot; <a href="${furl(id, a.gif)}" target="_blank">gif</a>` : ""}</figcaption></figure>`).join("")
+    || '<span class="mute">No animations yet. They appear after you approve the plan.</span>';
+  $("links").innerHTML = r.rig_html ? `<a href="${furl(id, r.rig_html)}" target="_blank">Open the interactive rig / animation page (rig.html)</a>` : "";
+  refreshButtons();
+}
+
+/* plan editor */
+function renderPlan() {
+  const rows = plan.anims.map((a, i) => `<tr><td><b>${esc(a.name)}</b><div class="mute">${esc(a.kind || "")}</div></td><td>${esc(a.ko || "")}</td>
+    <td><textarea data-i="${i}" spellcheck="false">${esc(a.how || "")}</textarea></td></tr>`).join("");
+  $("planTable").innerHTML = `<tr><th>Animation</th><th>Label</th><th>Motion description (editable)</th></tr>${rows}`;
+  $("json").value = JSON.stringify(plan, null, 1);
+  $("planTable").querySelectorAll("textarea").forEach(t => t.oninput = () => { plan.anims[+t.dataset.i].how = t.value; $("json").value = JSON.stringify(plan, null, 1); });
+}
+$("json").oninput = () => { try { plan = JSON.parse($("json").value); $("json").style.borderColor = ""; refreshButtons(); } catch { $("json").style.borderColor = "#b91c1c"; } };
+$("approveBtn").onclick = async () => {
+  if (!curRun || !plan) return;
+  if (!confirm("Approve this plan and make the animations?")) return;
+  try { await api("/api/approve?run=" + encodeURIComponent(curRun.id), {method: "POST", body: JSON.stringify(plan)}); since = 0; $("log").textContent = ""; poll(); }
+  catch (e) { alert(e.message); }
+};
+
+(async () => { await loadRuns(); if ($("runs").value) loadRun(); poll(); })();
+</script>
+</body>
+</html>

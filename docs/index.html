@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qwen-spine-rig demo</title>
+<style>
+body { margin:0; font:16px/1.55 system-ui,Segoe UI,Roboto,sans-serif; background:#f6f7f9; color:#1d2430; }
+header { background:#111827; color:#fff; padding:28px 20px; text-align:center; }
+header h1 { margin:0 0 6px; font-size:28px; } header p { margin:0; color:#cbd5e1; }
+main { max-width:980px; margin:0 auto; padding:20px; }
+h2 { margin:34px 0 10px; font-size:20px; }
+.btns a { display:inline-block; margin:6px 8px 0 0; padding:9px 16px; border-radius:7px; background:#2563eb; color:#fff; text-decoration:none; }
+.btns a.alt { background:#fff; color:#2563eb; border:1px solid #2563eb; }
+.row { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; }
+figure { margin:0; } figure img, figure video { width:100%; background:#e5e7eb; border-radius:8px; display:block; }
+figcaption { font-size:13px; color:#667085; margin-top:4px; }
+code { background:#eceff3; padding:1px 6px; border-radius:4px; }
+footer { text-align:center; color:#667085; font-size:13px; padding:30px; }
+</style>
+</head>
+<body>
+<header><h1>qwen-spine-rig</h1><p>One 2D character image to Spine-style cut-out parts, a rigged skeleton and animations.</p></header>
+<main>
+<div class="btns">
+  <a href="rig.html">Open the interactive rig and animation page</a>
+  <a class="alt" href="https://github.com/jaewonjung6446/qwen-spine-rig">GitHub repository</a>
+</div>
+<p>This is a static demo of one finished run (an original robot character, <code>examples/lantern_bot</code>).
+The rig page runs fully in your browser: pick an animation, play it, drag bones, change the mesh settings.
+To process your own image, run <code>python spine.py web</code> locally (see the README).</p>
+
+<h2>From one image to parts and bones</h2>
+<div class="row">
+  <figure><img src="img/source.png" alt="source"><figcaption>Source image</figcaption></figure>
+  <figure><img src="img/qwen_sheet.jpg" alt="Qwen layers"><figcaption>Qwen-Image-Layered layers</figcaption></figure>
+  <figure><img src="img/rig_bones.png" alt="bones"><figcaption>Parts with bones</figcaption></figure>
+</div>
+
+<h2>Animations (plan approved, 6 animations)</h2>
+<div class="row">
+  <figure><video src="anims/idle.mp4" autoplay loop muted playsinline></video><figcaption>idle</figcaption></figure>
+  <figure><video src="anims/move.mp4" autoplay loop muted playsinline></video><figcaption>move</figcaption></figure>
+  <figure><video src="anims/attack.mp4" autoplay loop muted playsinline></video><figcaption>attack</figcaption></figure>
+  <figure><video src="anims/skill.mp4" autoplay loop muted playsinline></video><figcaption>skill</figcaption></figure>
+  <figure><video src="anims/hit.mp4" autoplay loop muted playsinline></video><figcaption>hit</figcaption></figure>
+  <figure><video src="anims/death.mp4" autoplay loop muted playsinline></video><figcaption>death</figcaption></figure>
+</div>
+
+<h2>Z-Image fill vs GPT fill</h2>
+<figure><img src="img/compare_zimage_vs_gpt.jpg" alt="Z-Image fill vs GPT fill"><figcaption>Same layers and part list, only the hidden-area fill differs.</figcaption></figure>
+</main>
+<footer>Apache-2.0. Opening results in the Spine Editor needs your own Spine Editor license.</footer>
+</body>
+</html>

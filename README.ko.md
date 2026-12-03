@@ -6,6 +6,8 @@ Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 
 
 [English README](README.md)
 
+**[브라우저에서 바로 보기](https://jaewonjung6446.github.io/qwen-spine-rig/)** (설치 없이 리깅·애니메이션 페이지 체험) · 내 그림은 로컬 [웹 화면](#웹-화면)으로
+
 ![Z-Image 채우기 vs GPT 채우기](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
 
 | 원화 | 큐웬 레이어 | 뼈 |
@@ -68,6 +70,22 @@ python spine.py approve my_char      # rig/anim_plan.json 확인 뒤: 애니 만
 `--fill gpt` 는 가려진 곳을 로컬 Z-Image 대신 OpenAI API 로 채우고, `--name` 은 결과 폴더 이름을 정합니다.
 계획을 고치고 싶으면 `rig/anim_plan.json` 을 고쳐 `rig/anim_plan_ok.json` 으로 저장한 뒤 `approve` 를 돌립니다.
 돈 안 드는 드라이런: `python spine.py plan my_char.png`. 멈춘 실행은 같은 명령으로 이어집니다.
+
+## 웹 화면
+
+```bash
+python spine.py web            # http://127.0.0.1:7860/ 을 엽니다. 옵션: --port 7860  --host 127.0.0.1  --no-browser
+```
+
+![웹 화면](docs/img/web_ui.png)
+
+한 페이지에서 전부 합니다. 그림을 끌어 놓고(채우기 방식, 원하면 Qwen 레이어 폴더도 고름) **Start** 를 누르면 진행 로그가 실시간으로 보이고,
+레이어·파츠·뼈 그림이 나오면 애니 계획을 표(또는 JSON)로 고쳐 **Approve this plan** 으로 승인하고, 애니메이션과 `rig.html` 을 봅니다.
+지난 실행을 다시 열어 이어 돌릴 수도 있습니다. 화면 글자는 영어입니다.
+
+- 파이썬 표준 라이브러리만 쓰고 `spine.py` 를 하위 프로세스로 부릅니다(한 번에 한 작업). `127.0.0.1` 에만 열고 `RUNS_DIR` 안의 파일만 내줍니다.
+- 새 캐릭터는 클라우드 GPU 를 씁니다(약 17분, $0.14, 시작 전에 화면에 표시). 이미 끝난 단계는 건너뛰므로 끝난 실행을 이어 돌려도 돈이 들지 않습니다.
+- 시험(GPU·클라우드 필요 없음): `python tests/test_web_ui.py`
 
 <details><summary>단계별 명령 (<code>spine.py</code> 가 안에서 부르는 것)</summary>
 
