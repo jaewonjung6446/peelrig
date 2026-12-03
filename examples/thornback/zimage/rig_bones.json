@@ -1,0 +1,422 @@
+{
+ "bones": [
+  {
+   "name": "hip",
+   "ko": "골반",
+   "parent": "root",
+   "px": 580.0,
+   "py": 330.0
+  },
+  {
+   "name": "chest",
+   "ko": "가슴",
+   "parent": "hip",
+   "px": 400.0,
+   "py": 310.0
+  },
+  {
+   "name": "head",
+   "ko": "머리",
+   "parent": "chest",
+   "px": 235.0,
+   "py": 250.0
+  },
+  {
+   "name": "leg_front_far",
+   "ko": "앞 뒤쪽 다리",
+   "parent": "chest",
+   "px": 300.0,
+   "py": 400.0
+  },
+  {
+   "name": "leg_front_far_2",
+   "ko": "앞 뒤쪽 무릎",
+   "parent": "leg_front_far",
+   "px": 250.0,
+   "py": 520.0,
+   "chain": "legs_far_1",
+   "limb": true
+  },
+  {
+   "name": "leg_front_far_3",
+   "ko": "앞 뒤쪽 발목",
+   "parent": "leg_front_far_2",
+   "px": 200.0,
+   "py": 615.0,
+   "chain": "legs_far_1",
+   "limb": true
+  },
+  {
+   "name": "leg_front_far_b",
+   "ko": "앞 뒤쪽 다리(앞판)",
+   "parent": "chest",
+   "px": 300.0,
+   "py": 395.0
+  },
+  {
+   "name": "leg_front_far_b_2",
+   "ko": "앞 뒤쪽 무릎(앞판)",
+   "parent": "leg_front_far_b",
+   "px": 252.0,
+   "py": 522.0,
+   "chain": "legs_near_1",
+   "limb": true
+  },
+  {
+   "name": "leg_front_far_b_3",
+   "ko": "앞 뒤쪽 발목(앞판)",
+   "parent": "leg_front_far_b_2",
+   "px": 202.0,
+   "py": 620.0,
+   "chain": "legs_near_1",
+   "limb": true
+  },
+  {
+   "name": "leg_front_near",
+   "ko": "앞 앞쪽 다리",
+   "parent": "chest",
+   "px": 430.0,
+   "py": 330.0
+  },
+  {
+   "name": "leg_front_near_2",
+   "ko": "앞 앞쪽 무릎",
+   "parent": "leg_front_near",
+   "px": 415.0,
+   "py": 490.0,
+   "chain": "legs_near_2",
+   "limb": true
+  },
+  {
+   "name": "leg_front_near_3",
+   "ko": "앞 앞쪽 발목",
+   "parent": "leg_front_near_2",
+   "px": 395.0,
+   "py": 630.0,
+   "chain": "legs_near_2",
+   "limb": true
+  },
+  {
+   "name": "leg_back_far",
+   "ko": "뒤 뒤쪽 다리",
+   "parent": "hip",
+   "px": 615.0,
+   "py": 430.0
+  },
+  {
+   "name": "leg_back_far_2",
+   "ko": "뒤 뒤쪽 무릎",
+   "parent": "leg_back_far",
+   "px": 600.0,
+   "py": 530.0,
+   "chain": "legs_far_2",
+   "limb": true
+  },
+  {
+   "name": "leg_back_far_3",
+   "ko": "뒤 뒤쪽 발목",
+   "parent": "leg_back_far_2",
+   "px": 575.0,
+   "py": 610.0,
+   "chain": "legs_far_2",
+   "limb": true
+  },
+  {
+   "name": "leg_back_near",
+   "ko": "뒤 앞쪽 다리",
+   "parent": "hip",
+   "px": 790.5,
+   "py": 451.7
+  },
+  {
+   "name": "leg_back_near_2",
+   "ko": "뒤 앞쪽 무릎",
+   "parent": "leg_back_near",
+   "px": 790.0,
+   "py": 530.0,
+   "chain": "legs_near_3",
+   "limb": true
+  },
+  {
+   "name": "leg_back_near_3",
+   "ko": "뒤 앞쪽 발목",
+   "parent": "leg_back_near_2",
+   "px": 795.0,
+   "py": 625.0,
+   "chain": "legs_near_3",
+   "limb": true
+  },
+  {
+   "name": "leg_back_far_b",
+   "ko": "뒤 뒤쪽 다리(뒷판)",
+   "parent": "hip",
+   "px": 800.0,
+   "py": 495.0
+  },
+  {
+   "name": "leg_back_far_b_2",
+   "ko": "뒤 뒤쪽 무릎(뒷판)",
+   "parent": "leg_back_far_b",
+   "px": 795.0,
+   "py": 545.0,
+   "chain": "legs_far_3",
+   "limb": true
+  },
+  {
+   "name": "leg_back_far_b_3",
+   "ko": "뒤 뒤쪽 발목(뒷판)",
+   "parent": "leg_back_far_b_2",
+   "px": 800.0,
+   "py": 625.0,
+   "chain": "legs_far_3",
+   "limb": true
+  },
+  {
+   "name": "ik_legs_far_1",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 200.0,
+   "py": 615.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_legs_far_2",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 575.0,
+   "py": 610.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_legs_far_3",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 800.0,
+   "py": 625.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_legs_near_1",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 202.0,
+   "py": 620.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_legs_near_2",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 395.0,
+   "py": 630.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_legs_near_3",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 795.0,
+   "py": 625.0,
+   "ik_target": true
+  }
+ ],
+ "parts": {
+  "back_spikes": "hip",
+  "far_horn": "head",
+  "legs_far_1": "leg_front_far",
+  "legs_far_2": "leg_back_far",
+  "legs_far_3": "leg_back_far_b",
+  "body": "hip",
+  "belly_plates": "chest",
+  "legs_near_1": "leg_front_far_b",
+  "legs_near_2": "leg_front_near",
+  "legs_near_3": "leg_back_near"
+ },
+ "note": "다리 6장마다 3뼈 체인을 달았고, 같은 다리를 이루는 파트끼리 관절 위치를 맞췄습니다. 꼬리와 머리는 body에 포함돼 hip·head에 붙였습니다.",
+ "human": {
+  "limbs": [
+   {
+    "name": "legs_far_1",
+    "part": "legs_far_1",
+    "kind": "leg",
+    "upper": "leg_front_far",
+    "lower": "leg_front_far_2",
+    "end": "leg_front_far_3",
+    "rest_bend": 5.14,
+    "bend": 1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_legs_far_1"
+   },
+   {
+    "name": "legs_far_2",
+    "part": "legs_far_2",
+    "kind": "leg",
+    "upper": "leg_back_far",
+    "lower": "leg_back_far_2",
+    "end": "leg_back_far_3",
+    "rest_bend": 8.82,
+    "bend": 1,
+    "straight": false,
+    "planted": true,
+    "target": "ik_legs_far_2"
+   },
+   {
+    "name": "legs_far_3",
+    "part": "legs_far_3",
+    "kind": "leg",
+    "upper": "leg_back_far_b",
+    "lower": "leg_back_far_b_2",
+    "end": "leg_back_far_b_3",
+    "rest_bend": -9.29,
+    "bend": -1,
+    "straight": false,
+    "planted": true,
+    "target": "ik_legs_far_3"
+   },
+   {
+    "name": "legs_near_1",
+    "part": "legs_near_1",
+    "kind": "leg",
+    "upper": "leg_front_far_b",
+    "lower": "leg_front_far_b_2",
+    "end": "leg_front_far_b_3",
+    "rest_bend": 6.33,
+    "bend": 1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_legs_near_1"
+   },
+   {
+    "name": "legs_near_2",
+    "part": "legs_near_2",
+    "kind": "leg",
+    "upper": "leg_front_near",
+    "lower": "leg_front_near_2",
+    "end": "leg_front_near_3",
+    "rest_bend": 2.77,
+    "bend": 1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_legs_near_2"
+   },
+   {
+    "name": "legs_near_3",
+    "part": "legs_near_3",
+    "kind": "leg",
+    "upper": "leg_back_near",
+    "lower": "leg_back_near_2",
+    "end": "leg_back_near_3",
+    "rest_bend": 7.29,
+    "bend": 1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_legs_near_3"
+   }
+  ],
+  "ik": [
+   {
+    "name": "ik_legs_far_1",
+    "bones": [
+     "leg_front_far",
+     "leg_front_far_2"
+    ],
+    "target": "ik_legs_far_1",
+    "end": "leg_front_far_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 5.14,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_legs_far_2",
+    "bones": [
+     "leg_back_far",
+     "leg_back_far_2"
+    ],
+    "target": "ik_legs_far_2",
+    "end": "leg_back_far_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 8.82,
+    "planted": true,
+    "straight": false
+   },
+   {
+    "name": "ik_legs_far_3",
+    "bones": [
+     "leg_back_far_b",
+     "leg_back_far_b_2"
+    ],
+    "target": "ik_legs_far_3",
+    "end": "leg_back_far_b_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": -1,
+    "rest_bend": -9.29,
+    "planted": true,
+    "straight": false
+   },
+   {
+    "name": "ik_legs_near_1",
+    "bones": [
+     "leg_front_far_b",
+     "leg_front_far_b_2"
+    ],
+    "target": "ik_legs_near_1",
+    "end": "leg_front_far_b_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 6.33,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_legs_near_2",
+    "bones": [
+     "leg_front_near",
+     "leg_front_near_2"
+    ],
+    "target": "ik_legs_near_2",
+    "end": "leg_front_near_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 2.77,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_legs_near_3",
+    "bones": [
+     "leg_back_near",
+     "leg_back_near_2"
+    ],
+    "target": "ik_legs_near_3",
+    "end": "leg_back_near_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 7.29,
+    "planted": true,
+    "straight": true
+   }
+  ],
+  "physics": [
+   {
+    "bone": "chest",
+    "kind": "weight",
+    "inertia": 0.3,
+    "strength": 200,
+    "damping": 0.9,
+    "mass": 1.4,
+    "limit": 1500
+   }
+  ],
+  "notes": []
+ }
+}

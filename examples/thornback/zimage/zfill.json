@@ -1,0 +1,187 @@
+{
+ "mode": "zimage",
+ "lost_src_px_to_nearest": 8771,
+ "lost_ratio": 0.0221,
+ "layer_split": {
+  "8": {
+   "owners": [
+    "back_spikes"
+   ],
+   "how": "whole"
+  },
+  "9": {
+   "owners": [
+    "back_spikes"
+   ],
+   "how": "whole"
+  },
+  "6": {
+   "owners": [
+    "far_horn"
+   ],
+   "how": "whole"
+  },
+  "1": {
+   "owners": [
+    "legs_far"
+   ],
+   "how": "whole"
+  },
+  "2": {
+   "owners": [
+    "legs_far"
+   ],
+   "how": "whole"
+  },
+  "3": {
+   "owners": [
+    "legs_far"
+   ],
+   "how": "whole"
+  },
+  "10": {
+   "owners": [
+    "body"
+   ],
+   "how": "whole"
+  },
+  "0": {
+   "owners": [
+    "body"
+   ],
+   "how": "whole"
+  },
+  "5": {
+   "owners": [
+    "belly_plates"
+   ],
+   "how": "whole"
+  },
+  "4": {
+   "owners": [
+    "legs_near"
+   ],
+   "how": "whole"
+  }
+ },
+ "pieces": false,
+ "parts": {
+  "back_spikes": {
+   "z": 0,
+   "vis_px": 36167,
+   "qwen_hidden_px": 3688,
+   "close_r": 23,
+   "need_px": 541,
+   "filled_px": 296,
+   "sec": 202.4,
+   "box": [
+    130,
+    0,
+    1058,
+    688
+   ],
+   "gen_size": [
+    1024,
+    752
+   ],
+   "total_px": 40151,
+   "filled_ratio": 0.0074
+  },
+  "far_horn": {
+   "z": 1,
+   "vis_px": 5876,
+   "qwen_hidden_px": 2568,
+   "close_r": 11,
+   "need_px": 369,
+   "filled_px": 113,
+   "sec": 18.5,
+   "box": [
+    0,
+    0,
+    1058,
+    688
+   ],
+   "gen_size": [
+    1024,
+    672
+   ],
+   "total_px": 8557,
+   "filled_ratio": 0.0132
+  },
+  "legs_far": {
+   "z": 2,
+   "vis_px": 20604,
+   "qwen_hidden_px": 58680,
+   "close_r": 33,
+   "need_px": 432,
+   "filled_px": 283,
+   "sec": 14.3,
+   "box": [
+    7,
+    217,
+    1001,
+    688
+   ],
+   "gen_size": [
+    1024,
+    480
+   ],
+   "total_px": 79567,
+   "filled_ratio": 0.0036
+  },
+  "body": {
+   "z": 3,
+   "vis_px": 181049,
+   "qwen_hidden_px": 47213,
+   "close_r": 57,
+   "need_px": 1276,
+   "filled_px": 1006,
+   "sec": 18.6,
+   "box": [
+    0,
+    0,
+    1058,
+    688
+   ],
+   "gen_size": [
+    1024,
+    672
+   ],
+   "total_px": 229268,
+   "filled_ratio": 0.0044
+  },
+  "belly_plates": {
+   "z": 4,
+   "vis_px": 28213,
+   "qwen_hidden_px": 9155,
+   "close_r": 23,
+   "need_px": 592,
+   "filled_px": 26,
+   "sec": 18.3,
+   "box": [
+    33,
+    146,
+    866,
+    688
+   ],
+   "gen_size": [
+    1024,
+    672
+   ],
+   "total_px": 37394,
+   "filled_ratio": 0.0007
+  },
+  "legs_near": {
+   "z": 5,
+   "vis_px": 124527,
+   "qwen_hidden_px": 0,
+   "close_r": 42,
+   "need_px": 0,
+   "filled_px": 0,
+   "sec": 0,
+   "total_px": 124527,
+   "filled_ratio": 0.0
+  }
+ },
+ "filled_px_total": 1724
+}

@@ -1,0 +1,98 @@
+{
+ "skip": [
+  {
+   "layer": 7,
+   "why": "두 뿔과 몸 일부가 흐린 회색 유령처럼 겹친 막 레이어다. 뿔은 6·10번에 제대로 들어 있어 쓰지 않는다."
+  },
+  {
+   "layer": 11,
+   "why": "몸 전체가 흐린 회색 실루엣이고 머리에는 눈 구멍이 뚫려 있다. 이 레이어를 넣으면 조립했을 때 실루엣이 비쳐 보인다."
+  }
+ ],
+ "parts": [
+  {
+   "name": "back_spikes",
+   "ko": "등·꼬리 가시판",
+   "layers": [
+    8,
+    9
+   ],
+   "pieces": [],
+   "z": 0,
+   "keep": "All purple dorsal spike plates: the large front plates rising behind the shoulders and mid-back (top center), the smaller plates running down the rear back, and the row of small serrated purple spikes along the top edge of the tail out to the tail tip (right). Flat violet-purple paint with slightly lighter top faces and soft darker purple shading at the base.",
+   "complete": "Fill the base of every spike plate down below the back and tail outline (normally hidden behind the body) with the same purple, so no gap shows when the body breathes or the tail swings.",
+   "erase": "Faint grey hoof shadow blobs near the bottom of layers 8 and 9.",
+   "not_draw": "body, head, horns, tail skin, legs, belly_plates"
+  },
+  {
+   "name": "far_horn",
+   "ko": "뒤쪽 뿔",
+   "layers": [
+    6
+   ],
+   "pieces": [],
+   "z": 1,
+   "keep": "The far (left) curved horn at the top left of the head, tan-beige with darker tan ring grooves and a pale tip, curving up and back.",
+   "complete": "Complete the horn base down into the skull where the head covers it, in the same tan-beige horn material.",
+   "erase": "Small orange belly fleck, beige tail underside sliver and grey hoof shadow blobs also present in layer 6.",
+   "not_draw": "near horn, head, body, tail, legs, belly_plates"
+  },
+  {
+   "name": "legs_far",
+   "ko": "뒤쪽 다리 둘(앞·뒤)",
+   "layers": [
+    1,
+    2,
+    3
+   ],
+   "pieces": [],
+   "z": 2,
+   "keep": "The two far-side legs in darker shaded teal: the far front leg (left, under the chest) and the far hind leg (center right, between the near legs), each with two rounded dark brown-black hoof toes at the bottom.",
+   "complete": "Extend both far legs' tops up under the body and belly in the same dark teal so the joints stay covered when the legs rotate; complete the parts of the far hind leg hidden behind the near front and near hind legs.",
+   "erase": "The near hind leg fragment at the right side of layer 3, blurred edges and white haze on the leg tops.",
+   "not_draw": "legs_near, body, belly_plates, tail, head"
+  },
+  {
+   "name": "body",
+   "ko": "몸통(머리·앞뿔·꼬리 포함)",
+   "layers": [
+    10,
+    0
+   ],
+   "pieces": [],
+   "z": 3,
+   "keep": "Teal-green torso with darker purple-navy spots and stripes on the back, the head on the left with the cream near horn (top left), yellow eye with black pupil, the small ear fin, nostril and frowning mouth line, the long teal tail to the right with its beige-tan underside strip, and the dark blue patch on the hind thigh. Smooth flat teal skin with soft darker teal shading underneath.",
+   "complete": "Fill the belly underside and leg sockets where the legs and orange belly plates cover the body with smooth teal skin, so nothing is empty when the legs and belly move.",
+   "erase": "The white cloudy haze blob from layer 0 over the head and chest area, and blurred fading at the lower belly edge.",
+   "not_draw": "back_spikes, far_horn, legs_far, legs_near, belly_plates"
+  },
+  {
+   "name": "belly_plates",
+   "ko": "가슴·배 주황 판",
+   "layers": [
+    5
+   ],
+   "pieces": [],
+   "z": 4,
+   "keep": "The orange-peach segmented chest plates under the neck (left center) and the orange belly band under the torso (center), light peach with warmer orange shading and thin plate seam lines.",
+   "complete": "Extend the top edge of the chest plates slightly under the neck and the belly band under the near front leg, where the leg covers it, in the same orange-peach.",
+   "erase": "Grey hoof shadow blobs along the bottom of layer 5.",
+   "not_draw": "body, legs_near, legs_far, head"
+  },
+  {
+   "name": "legs_near",
+   "ko": "앞쪽 다리(앞·뒤)",
+   "layers": [
+    4
+   ],
+   "pieces": [],
+   "z": 5,
+   "keep": "The near front leg (center left, light bright teal, long rounded upper arm rising over the chest, small dark dot near the bottom), the near hind leg (right, teal thigh with the dark blue patch edge) and the dark teal front leg on the far left, each with two dark navy-black hoof toes. Smooth teal skin with soft shading.",
+   "complete": "Round off the tops of the legs where they join the body so the shoulder and hip stay covered when they rotate.",
+   "erase": "Stray thin spike shape at the top of the near hind leg and soft haze at the leg edges.",
+   "not_draw": "body, belly_plates, legs_far, tail, back_spikes"
+  }
+ ],
+ "notes": "bcount/pieces_overview.png가 없고 boundary_count.json에도 조각 정보가 없다. 그래서 레이어를 나눠 쓰지 못해 머리·꼬리를 몸통에서, 네 다리를 하나씩 떼지 못했다. 이번에는 겹치는 레이어끼리 묶어 6파츠로 잡았다. legs_near가 뒤쪽 앞다리(맨 왼쪽)까지 가지고 가는 것도 이 때문이다. 경계 조각을 만든 뒤 다시 돌리면 10번 레이어에서 머리·꼬리를, 4번 레이어에서 다리 셋을 pieces로 나눌 수 있다.",
+ "zorder_done": true
+}

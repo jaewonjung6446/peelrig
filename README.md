@@ -219,6 +219,22 @@ The run stopped at the animation plan, which is **awaiting approval** (no animat
 Files: [`examples/wrench_wanderer`](examples/wrench_wanderer) (`source.png`, `qwen_sheet.jpg`, `parts/`, `parts_assembled.jpg`,
 `rig_bones.png`, `spine/skeleton.json`, `check.json`, `anim_plan.json`). Part labels in the sheet images are in Korean.
 
+## Example: `examples/thornback`
+
+A non-human example: an original four-legged monster (side view, two curved horns, back plates, long tail), drawn with local
+Z-Image Turbo and run once (`python spine.py thornback.png --name thornback --qwen cloud`, 12 Qwen layers). The run stopped at the
+animation plan, which is **awaiting approval** (no animation keys, no GIFs yet).
+
+| Source | Parts (assembled) | Bones |
+|---|---|---|
+| <img src="examples/thornback/source.png" height="200"> | <img src="examples/thornback/zimage/parts_assembled.jpg" height="200"> | <img src="examples/thornback/zimage/rig_bones.png" height="200"> |
+
+| Parts | Missing | Assembly MAE | Bones | Cost | Animations |
+|---|---|---|---|---|---|
+| 6 (legs cut into 6 pieces) | 0.00 % | 0.08 | 28 (6 leg chains + IK) | $0.13 | plan awaiting approval |
+
+Limit shown honestly: the legs became separate bones and pieces, but not one clean part per leg (Qwen returned the front pair and
+back pair mixed), and head and tail stay inside `body`. Details: [`examples/thornback`](examples/thornback).
 ## Known limitations
 
 - Qwen layers are made at 640 px and scaled up to the source size, so edges can be off by about 0.5 %.

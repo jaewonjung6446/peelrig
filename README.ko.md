@@ -171,6 +171,18 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 파츠 9개 · 큐웬 레이어 12 · 빠짐 0.00 % · 진짜 중복 1쌍 · 어긋남 2.43 % · 조립 MAE 0.0 · 뼈 27개 · 계획까지 약 19분 · $0.18.
 파일은 [`examples/wrench_wanderer`](examples/wrench_wanderer).
 
+## 예시: `examples/thornback`
+
+사람이 아닌 예시입니다. 직접 만든 네발 몬스터(옆모습, 굽은 뿔 둘, 등 골판, 긴 꼬리)를 로컬 Z-Image Turbo 로 그려 한 번 돌렸습니다
+(`python spine.py thornback.png --name thornback --qwen cloud`, 큐웬 12레이어). 애니 계획에서 멈췄고 **승인 대기**입니다(애니 키·GIF 없음).
+
+| 원화 | 파츠 조립 | 뼈 |
+|---|---|---|
+| <img src="examples/thornback/source.png" height="200"> | <img src="examples/thornback/zimage/parts_assembled.jpg" height="200"> | <img src="examples/thornback/zimage/rig_bones.png" height="200"> |
+
+파츠 6개(다리는 조각 6개) · 빠짐 0.00 % · 조립 MAE 0.08 · 뼈 28개(다리 사슬 6 + IK) · $0.13 · 애니: 계획 승인 대기.
+한계: 다리가 뼈·조각으로는 나뉘었지만 다리마다 깨끗한 파츠 하나는 아닙니다(큐웬이 앞다리 쌍·뒷다리 쌍을 섞어 줌). 머리·꼬리는 `body` 안에 남습니다.
+자세한 것은 [`examples/thornback`](examples/thornback).
 ## 알려진 한계
 
 - 큐웬 레이어는 640px 로 만들어 원화 크기로 키우므로 가장자리가 0.5% 안팎 어긋날 수 있습니다.
