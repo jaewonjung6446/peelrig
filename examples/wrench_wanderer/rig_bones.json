@@ -1,0 +1,370 @@
+{
+ "bones": [
+  {
+   "name": "hip",
+   "ko": "골반",
+   "parent": "root",
+   "px": 330.0,
+   "py": 540.0
+  },
+  {
+   "name": "torso",
+   "ko": "몸통",
+   "parent": "hip",
+   "px": 332.0,
+   "py": 490.0
+  },
+  {
+   "name": "head",
+   "ko": "머리",
+   "parent": "torso",
+   "px": 345.0,
+   "py": 265.0
+  },
+  {
+   "name": "cape",
+   "ko": "망토",
+   "parent": "torso",
+   "px": 401.2,
+   "py": 412.8
+  },
+  {
+   "name": "cape_2",
+   "ko": "망토2",
+   "parent": "cape",
+   "px": 480.0,
+   "py": 540.0,
+   "chain": "cape_back"
+  },
+  {
+   "name": "cape_3",
+   "ko": "망토3",
+   "parent": "cape_2",
+   "px": 548.0,
+   "py": 720.0,
+   "chain": "cape_back"
+  },
+  {
+   "name": "waist_pouch",
+   "ko": "허리파우치",
+   "parent": "hip",
+   "px": 390.0,
+   "py": 472.0
+  },
+  {
+   "name": "right_arm",
+   "ko": "오른어깨",
+   "parent": "torso",
+   "px": 245.0,
+   "py": 385.3
+  },
+  {
+   "name": "right_arm_2",
+   "ko": "오른팔꿈치",
+   "parent": "right_arm",
+   "px": 190.0,
+   "py": 376.0,
+   "chain": "right_arm",
+   "limb": true
+  },
+  {
+   "name": "right_arm_3",
+   "ko": "오른손",
+   "parent": "right_arm_2",
+   "px": 142.0,
+   "py": 362.0,
+   "chain": "right_arm",
+   "limb": true
+  },
+  {
+   "name": "wrench",
+   "ko": "렌치",
+   "parent": "right_arm_3",
+   "px": 115.0,
+   "py": 357.0
+  },
+  {
+   "name": "left_arm",
+   "ko": "왼어깨",
+   "parent": "torso",
+   "px": 422.0,
+   "py": 375.0
+  },
+  {
+   "name": "left_arm_2",
+   "ko": "왼팔꿈치",
+   "parent": "left_arm",
+   "px": 462.0,
+   "py": 462.0,
+   "chain": "left_arm",
+   "limb": true
+  },
+  {
+   "name": "left_arm_3",
+   "ko": "왼손",
+   "parent": "left_arm_2",
+   "px": 508.0,
+   "py": 585.0,
+   "chain": "left_arm",
+   "limb": true
+  },
+  {
+   "name": "right_leg",
+   "ko": "오른허벅지",
+   "parent": "hip",
+   "px": 280.0,
+   "py": 590.0
+  },
+  {
+   "name": "right_leg_2",
+   "ko": "오른무릎",
+   "parent": "right_leg",
+   "px": 262.0,
+   "py": 820.0,
+   "chain": "right_leg",
+   "limb": true
+  },
+  {
+   "name": "right_leg_3",
+   "ko": "오른발목",
+   "parent": "right_leg_2",
+   "px": 252.0,
+   "py": 1060.0,
+   "chain": "right_leg",
+   "limb": true
+  },
+  {
+   "name": "left_leg",
+   "ko": "왼허벅지",
+   "parent": "hip",
+   "px": 392.0,
+   "py": 600.0
+  },
+  {
+   "name": "left_leg_2",
+   "ko": "왼무릎",
+   "parent": "left_leg",
+   "px": 455.0,
+   "py": 830.0,
+   "chain": "left_leg",
+   "limb": true
+  },
+  {
+   "name": "left_leg_3",
+   "ko": "왼발목",
+   "parent": "left_leg_2",
+   "px": 495.0,
+   "py": 1070.0,
+   "chain": "left_leg",
+   "limb": true
+  },
+  {
+   "name": "wrench_2",
+   "ko": "렌치 지팡이 2마디",
+   "parent": "wrench",
+   "px": 142.3,
+   "py": 540.8,
+   "chain": "wrench"
+  },
+  {
+   "name": "wrench_3",
+   "ko": "렌치 지팡이 3마디",
+   "parent": "wrench_2",
+   "px": 166.3,
+   "py": 701.3,
+   "chain": "wrench"
+  },
+  {
+   "name": "ik_right_leg",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 252.0,
+   "py": 1060.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_left_leg",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 495.0,
+   "py": 1070.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_left_arm",
+   "ko": "IK 목표(꺼 둠)",
+   "parent": "torso",
+   "px": 508.0,
+   "py": 585.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_right_arm",
+   "ko": "IK 목표(꺼 둠)",
+   "parent": "torso",
+   "px": 142.0,
+   "py": 362.0,
+   "ik_target": true
+  }
+ ],
+ "parts": {
+  "cape_back": "cape",
+  "right_leg": "right_leg",
+  "left_leg": "left_leg",
+  "left_arm": "left_arm",
+  "body": "torso",
+  "waist_pouch": "waist_pouch",
+  "head": "head",
+  "wrench": "wrench",
+  "right_arm": "right_arm"
+ },
+ "note": "골반이 두 다리와 파우치를 받고, 몸통은 머리·양팔·망토(3링크)를 받습니다. 렌치는 오른손을 따라 한 덩어리로 움직이고, 무릎과 발목은 다리 중심선에 맞췄습니다.",
+ "human": {
+  "limbs": [
+   {
+    "name": "right_leg",
+    "part": "right_leg",
+    "kind": "leg",
+    "upper": "right_leg",
+    "lower": "right_leg_2",
+    "end": "right_leg_3",
+    "rest_bend": -2.09,
+    "bend": -1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_right_leg"
+   },
+   {
+    "name": "left_leg",
+    "part": "left_leg",
+    "kind": "leg",
+    "upper": "left_leg",
+    "lower": "left_leg_2",
+    "end": "left_leg_3",
+    "rest_bend": 5.86,
+    "bend": 1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_left_leg"
+   },
+   {
+    "name": "left_arm",
+    "part": "left_arm",
+    "kind": "arm",
+    "upper": "left_arm",
+    "lower": "left_arm_2",
+    "end": "left_arm_3",
+    "rest_bend": 4.19,
+    "bend": 1,
+    "straight": true,
+    "planted": false,
+    "target": "ik_left_arm"
+   },
+   {
+    "name": "right_arm",
+    "part": "right_arm",
+    "kind": "arm",
+    "upper": "right_arm",
+    "lower": "right_arm_2",
+    "end": "right_arm_3",
+    "rest_bend": 32.48,
+    "bend": 1,
+    "straight": false,
+    "planted": false,
+    "target": "ik_right_arm"
+   }
+  ],
+  "ik": [
+   {
+    "name": "ik_right_leg",
+    "bones": [
+     "right_leg",
+     "right_leg_2"
+    ],
+    "target": "ik_right_leg",
+    "end": "right_leg_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": -1,
+    "rest_bend": -2.09,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_left_leg",
+    "bones": [
+     "left_leg",
+     "left_leg_2"
+    ],
+    "target": "ik_left_leg",
+    "end": "left_leg_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 5.86,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_left_arm",
+    "bones": [
+     "left_arm",
+     "left_arm_2"
+    ],
+    "target": "ik_left_arm",
+    "end": "left_arm_3",
+    "kind": "arm",
+    "mix": 0,
+    "bend": 1,
+    "rest_bend": 4.19,
+    "planted": false,
+    "straight": true
+   },
+   {
+    "name": "ik_right_arm",
+    "bones": [
+     "right_arm",
+     "right_arm_2"
+    ],
+    "target": "ik_right_arm",
+    "end": "right_arm_3",
+    "kind": "arm",
+    "mix": 0,
+    "bend": 1,
+    "rest_bend": 32.48,
+    "planted": false,
+    "straight": false
+   }
+  ],
+  "physics": [
+   {
+    "bone": "cape",
+    "kind": "cloth",
+    "inertia": 0.22,
+    "strength": 300,
+    "damping": 0.8,
+    "mass": 1.0,
+    "limit": 1500
+   },
+   {
+    "bone": "cape_2",
+    "kind": "cloth",
+    "inertia": 0.22,
+    "strength": 300,
+    "damping": 0.8,
+    "mass": 1.0,
+    "limit": 1500
+   },
+   {
+    "bone": "cape_3",
+    "kind": "cloth",
+    "inertia": 0.22,
+    "strength": 300,
+    "damping": 0.8,
+    "mass": 1.0,
+    "limit": 1500
+   }
+  ],
+  "notes": []
+ }
+}

@@ -391,7 +391,7 @@ def normalize(bones, pmap, meta, out, size, log=print, path_fn=None):
         q = max(cands)[1]
         nb = seg_bone(q, x, y)
         if nb and nb != par and not _desc(B, nb, n):
-            notes.append(f"{n}: 부모 {par}→{nb} (붙은 파츠 {q})")
+            notes.append(f"{n}: parent {par}->{nb} (attached part {q})")
             b["parent"] = nb
     kids = _kids(B)
 

@@ -1,5 +1,7 @@
 # qwen-spine-rig
 
+<p align="center"><img src="docs/img/hero.gif" width="600" alt="lantern_bot 애니메이션 6개: idle, move, attack, skill, hit, death"></p>
+
 **2D 캐릭터 그림 한 장**을 **스파인식 파츠와 뼈대**로 바꾸는 파이프라인입니다.
 Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 고르고 이름을 붙이며, Z-Image Turbo 가 가려진 곳을 채우고,
 클로드가 뼈를 심습니다(팔다리 3뼈·IK·physics·늘어나는 메시). 애니메이션은 계획을 사람이 승인한 뒤에만 만듭니다.
@@ -8,15 +10,9 @@ Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 
 
 **[브라우저에서 바로 보기](https://jaewonjung6446.github.io/qwen-spine-rig/)** (설치 없이 리깅·애니메이션 페이지 체험) · 내 그림은 로컬 [웹 화면](#웹-화면)으로
 
-![Z-Image 채우기 vs GPT 채우기](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
-
 | 원화 | 큐웬 레이어 | 뼈 |
 |---|---|---|
 | <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
-
-애니메이션 (Z-Image판, 계획 승인 후, 6개): idle · move · attack · skill · hit · death
-
-<img src="examples/lantern_bot/zimage/anims/idle.gif" width="150" alt="idle"> <img src="examples/lantern_bot/zimage/anims/move.gif" width="150" alt="move"> <img src="examples/lantern_bot/zimage/anims/attack.gif" width="150" alt="attack"> <img src="examples/lantern_bot/zimage/anims/skill.gif" width="150" alt="skill"> <img src="examples/lantern_bot/zimage/anims/hit.gif" width="150" alt="hit"> <img src="examples/lantern_bot/zimage/anims/death.gif" width="150" alt="death">
 
 참고: 이번 실행에서 애니 포함 스파인 4.2 JSON 내보내기는 실패했습니다(영상·GIF는 정상, 기본 자세 `skeleton.json`은 들어 있음). 애니별 틈 수치는 `examples/lantern_bot/zimage/anims/render_stats.json`.
 
@@ -162,6 +158,18 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
   MAE 9.4, 작은 빈틈(빠짐 0.34%)이 생겨 조립 모습이 원화와 눈에 띄게 다릅니다.
 - 그래서 쉬는 자세가 원화와 같아야 하고 파츠가 쓸 만하면 되는 경우는 Z-Image, 파츠를 떼어 움직일 때의 완성도가 중요하고 약간의 변형과 소액 API 비용을
   받아들이면 GPT 가 낫습니다. 캐릭터 한 명을 한 번씩 돌린 결과라 벤치마크는 아닙니다.
+
+## 예시: `examples/wrench_wanderer`
+
+두 번째 오리지널 캐릭터(사람형, 후드 망토와 큰 렌치 지팡이)입니다. 로컬 Z-Image Turbo 로 그리고 기본 설정으로 한 번 돌렸습니다.
+애니메이션 계획에서 **승인 대기** 중이라 애니 키·GIF 는 아직 없습니다.
+
+| 원화 | 파츠 조립 | 뼈 |
+|---|---|---|
+| <img src="examples/wrench_wanderer/source.png" height="300"> | <img src="examples/wrench_wanderer/parts_assembled.jpg" height="300"> | <img src="examples/wrench_wanderer/rig_bones.png" height="300"> |
+
+파츠 9개 · 큐웬 레이어 12 · 빠짐 0.00 % · 진짜 중복 1쌍 · 어긋남 2.43 % · 조립 MAE 0.0 · 뼈 27개 · 계획까지 약 19분 · $0.18.
+파일은 [`examples/wrench_wanderer`](examples/wrench_wanderer).
 
 ## 알려진 한계
 

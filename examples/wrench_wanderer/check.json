@@ -1,0 +1,98 @@
+{
+ "mode": "zimage",
+ "final": {
+  "parts": {
+   "cape_back": {
+    "px": 83424
+   },
+   "right_leg": {
+    "px": 38946
+   },
+   "left_leg": {
+    "px": 40543
+   },
+   "left_arm": {
+    "px": 17458
+   },
+   "body": {
+    "px": 81408
+   },
+   "waist_pouch": {
+    "px": 5055
+   },
+   "head": {
+    "px": 42676
+   },
+   "wrench": {
+    "px": 22489
+   },
+   "right_arm": {
+    "px": 10332
+   }
+  },
+  "duplicates": [
+   {
+    "a": "cape_back",
+    "b": "left_arm",
+    "px": 2005,
+    "of_smaller": 0.115
+   },
+   {
+    "a": "cape_back",
+    "b": "wrench",
+    "px": 1514,
+    "of_smaller": 0.067
+   },
+   {
+    "a": "body",
+    "b": "waist_pouch",
+    "px": 3241,
+    "of_smaller": 0.641
+   }
+  ],
+  "missing_ratio": 0.0,
+  "mismatch_ratio": 0.0243,
+  "outside_ratio": 0.0,
+  "assembled_mae": 0.0,
+  "bad_blobs": []
+ },
+ "hard_left": {
+  "dup": [
+   {
+    "a": "body",
+    "b": "waist_pouch",
+    "px": 3241,
+    "of_smaller": 0.641
+   }
+  ],
+  "missing": []
+ },
+ "filled_px_total": 12470,
+ "filled": {
+  "cape_back": 0.0909,
+  "right_leg": 0.0,
+  "left_leg": 0.0104,
+  "left_arm": 0.0,
+  "body": 0.0537,
+  "waist_pouch": 0.0,
+  "head": 0.0,
+  "wrench": 0.0,
+  "right_arm": 0.0
+ },
+ "zorder": {
+  "fixed": [],
+  "mae_before": 0.001,
+  "mae_after": 0.001,
+  "order_after": [
+   "cape_back",
+   "right_leg",
+   "left_leg",
+   "left_arm",
+   "body",
+   "waist_pouch",
+   "head",
+   "wrench",
+   "right_arm"
+  ]
+ }
+}

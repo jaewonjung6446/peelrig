@@ -1,6 +1,6 @@
-"""스파인 파츠 결과 폴더로 리깅·애니메이션 웹 페이지(rig.html, 파일 하나)를 만든다 (2026-11-13 사용자 "리깅, 애니메이션까지 가능한 페이지").
+"""Build a single-file rig and animation page (rig.html) from a run's rig folder.
 
-  python rig_page.py runs/my_run      → runs/my_run/rig.html
+  python rig_page.py runs/my_run/rig      ->  runs/my_run/rig/rig.html
 """
 import base64, json, sys
 from pathlib import Path
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent
 
 def build(run, project=None):
     run = Path(run)
-    pj = run / "rig_project.json"   # 말로 만든 뼈·애니 (spine_auto.py, 11-13)
+    pj = run / "rig_project.json"   # project made by the animation step (spine_auto.py)
     if project is None and pj.exists():
         project = json.loads(pj.read_text(encoding="utf-8"))
     meta = json.loads((run / "layout.json").read_text(encoding="utf-8"))
@@ -24,16 +24,23 @@ def build(run, project=None):
         png = run / "parts" / f"{m['name']}.png"
         if not png.exists():
             continue
-        # 드리운 그림자(11-14 step_shadows)는 파츠가 아니라 받는 파츠 위에 곱하기로 그린다 (D.shadows)
-        (shadows if m.get("kind") == "shadow" else parts).append({**m, "src": "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode()})
+        # cast-shadow drawings are not parts; they are drawn multiplied over the receiving part (D.shadows)
+        (shadows if m.get("kind") == "shadow" else parts).append({**{k: v for k, v in m.items() if k not in ("ko", "notes")}, "src": "data:image/png;base64," + base64.b64encode(png.read_bytes()).decode()})
     meshes = None
-    try:   # 늘어나는 메시 (11-14 밤 mesh_skin.py, 기본 켬, 끄기 SPINE_MESH=0): 파츠 메시 + 자리마다 λ·κ → 페이지가 뼈 구조로 가중치
+    try:   # stretchy mesh (mesh_skin.py, on by default, off with SPINE_MESH=0): part meshes + per-place weights, same structure as the rig page
         import mesh_skin
         if mesh_skin.enabled():
             meshes = mesh_skin.build(run, log=lambda *a: None)
             meshes = {"parts": meshes["parts"], "glue": mesh_skin.GLUE}
     except Exception as e:
-        print("메시 못 만듦(딱딱한 조각으로):", repr(e))
+        print("mesh not built (falling back to rigid pieces):", repr(e))
+    def strip_ko(o):   # Korean labels ("ko") and build notes are not shown on the page; drop them from the embedded data
+        if isinstance(o, dict):
+            return {k: strip_ko(v) for k, v in o.items() if k not in ("ko", "notes")}
+        if isinstance(o, list):
+            return [strip_ko(v) for v in o]
+        return o
+    project = strip_ko(project)
     data = {"name": run.name, "size": [W, H], "root": plan.get("root") or [W / 2, H], "parts": parts, "shadows": shadows, "project": project, "meshes": meshes}
     html = (ROOT / "rig_template.html").read_text(encoding="utf-8")
     html = html.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False)).replace("__NAME__", run.name)

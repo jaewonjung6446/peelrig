@@ -1,5 +1,7 @@
 # qwen-spine-rig
 
+<p align="center"><img src="docs/img/hero.gif" width="600" alt="lantern_bot animations: idle, move, attack, skill, hit, death"></p>
+
 Turn **one 2D character image** into **Spine-style cut-out parts and a rigged skeleton**:
 Qwen-Image-Layered splits the image into layers, Claude picks and names the parts, Z-Image Turbo fills the hidden areas,
 and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animations are made only after you approve a plan.
@@ -8,15 +10,9 @@ and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animat
 
 **[Try in the browser](https://jaewonjung6446.github.io/qwen-spine-rig/)** (interactive rig and animation page, no install) · run your own images locally with the [Web UI](#web-ui)
 
-![Z-Image fill vs GPT fill](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
-
 | Source | Qwen layers | Bones |
 |---|---|---|
 | <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
-
-Animations (Z-Image version, plan approved, 6 animations): idle · move · attack · skill · hit · death
-
-<img src="examples/lantern_bot/zimage/anims/idle.gif" width="150" alt="idle"> <img src="examples/lantern_bot/zimage/anims/move.gif" width="150" alt="move"> <img src="examples/lantern_bot/zimage/anims/attack.gif" width="150" alt="attack"> <img src="examples/lantern_bot/zimage/anims/skill.gif" width="150" alt="skill"> <img src="examples/lantern_bot/zimage/anims/hit.gif" width="150" alt="hit"> <img src="examples/lantern_bot/zimage/anims/death.gif" width="150" alt="death">
 
 Note: the Spine 4.2 JSON *with* animations failed to export in this run (videos/GIFs are fine; the setup-pose `skeleton.json` is included). Gap metrics per animation are in `examples/lantern_bot/zimage/anims/render_stats.json`.
 
@@ -195,6 +191,33 @@ How they differ in the figure:
   from the source.
 - So Z-Image is better when the rest pose must match the source and the parts only need to be good enough; GPT is better when you
   want complete parts to move apart and accept some drift and a small API cost. One character, one run each, so this is not a benchmark.
+
+## Example: `examples/wrench_wanderer`
+
+A second original character, a human this time (anime style, hooded cape, oversized wrench staff), drawn with local Z-Image Turbo
+(1 of 3 candidates, 768x1344) and run once with the default settings (`python spine.py wrench.png --name wrench_wanderer`).
+The run stopped at the animation plan, which is **awaiting approval** (no animation keys, no GIFs yet).
+
+| Source | Parts (assembled) | Bones |
+|---|---|---|
+| <img src="examples/wrench_wanderer/source.png" height="300"> | <img src="examples/wrench_wanderer/parts_assembled.jpg" height="300"> | <img src="examples/wrench_wanderer/rig_bones.png" height="300"> |
+
+| Metric | Value |
+|---|---|
+| Qwen layers (boundary count) | 12 (6 skipped as silhouette / blob layers) |
+| Parts | 9 (cape, 2 legs, 2 arms, body, head, pouch, wrench) |
+| Missing (source pixel not covered) | 0.00 % |
+| True duplicates | 1 pair (`body` / `waist_pouch`, 3,241 px: the pouch drawn over the body) |
+| Colour mismatch | 2.43 % |
+| Assembly MAE vs source | 0.0 |
+| Newly painted by the fill model | 12,470 px |
+| Bones | 27 (3-bone arms and legs, foot / hand IK, cape chain) |
+| Time to the animation plan | about 19 min (cloud pod 12 min) |
+| Cost | $0.18 (RunPod 4090) + Claude calls on a subscription |
+| Animations | plan awaiting approval |
+
+Files: [`examples/wrench_wanderer`](examples/wrench_wanderer) (`source.png`, `qwen_sheet.jpg`, `parts/`, `parts_assembled.jpg`,
+`rig_bones.png`, `spine/skeleton.json`, `check.json`, `anim_plan.json`). Part labels in the sheet images are in Korean.
 
 ## Known limitations
 

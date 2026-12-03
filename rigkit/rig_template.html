@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>리깅·애니메이션 — __NAME__</title>
+<title>Rig and animation — __NAME__</title>
 <style>
 :root{--bg:#16181d;--pan:#1f232b;--ln:#2f3541;--tx:#e6e8ee;--dim:#8a93a6;--ac:#ff5fa2;--ac2:#4fc3ff}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,"Malgun Gothic",sans-serif;overflow:hidden}
@@ -36,35 +36,35 @@ button{cursor:pointer}button:hover{border-color:#4a5263}button.on{background:var
 <body>
 <div id="app">
  <div id="top">
-  <div class="seg"><button id="mRig">리깅</button><button id="mAnim" class="on">애니메이션</button></div>
-  <div class="seg" id="tools"><button data-t="rot" class="on">회전</button><button data-t="move">이동</button><button data-t="scale">크기</button></div>
+  <div class="seg"><button id="mRig">Rig</button><button id="mAnim" class="on">Animation</button></div>
+  <div class="seg" id="tools"><button data-t="rot" class="on">Rotate</button><button data-t="move">Move</button><button data-t="scale">Scale</button></div>
   <select id="animSel"></select>
-  <button id="newAnim">새 애니</button>
-  <button id="bonesTg" class="on">뼈 보기</button>
-  <button id="shTg" class="on" title="드리운 그림자(곱하기 슬롯) 보기">그림자</button>
-  <button id="meshTg" class="on" title="맞닿은 파츠 이음 근처가 한 마당으로 같이 늘어나는 메시 (끄면 딱딱한 조각)">메시</button>
-  <button id="fit">화면 맞춤</button>
+  <button id="newAnim">New anim</button>
+  <button id="bonesTg" class="on">Bones</button>
+  <button id="shTg" class="on" title="Show cast shadows (multiply slots)">Shadows</button>
+  <button id="meshTg" class="on" title="Stretchy mesh: touching parts bend together near joints (off = rigid pieces)">Mesh</button>
+  <button id="fit">Fit view</button>
   <span style="flex:1"></span>
-  <button id="rec">영상 저장</button>
-  <button id="exp">스파인 JSON</button>
-  <button id="save">프로젝트 저장</button>
-  <button id="reset" title="저장한 수정 지우고 처음 상태로">초기화</button>
+  <button id="rec">Save video</button>
+  <button id="exp">Spine JSON</button>
+  <button id="save">Save project</button>
+  <button id="reset" title="Discard saved edits and start over">Reset</button>
  </div>
  <div id="mid">
   <div id="stage"><canvas id="cv"></canvas><div id="hint"></div></div>
   <div id="side">
    <div id="selBox"></div>
-   <h3>뼈 (키가 있는 뼈는 ◆)</h3>
+   <h3>Bones (◆ = has keys)</h3>
    <div id="bones"></div>
   </div>
  </div>
  <div id="tl">
   <div class="row">
    <button id="play">⏸</button><button id="toStart">⏮</button>
-   <button id="addKey">키 넣기</button><button id="delKey">키 지우기</button>
-   <label style="min-width:auto">길이</label><input id="dur" type="number" step="0.1" min="0.2" style="width:64px">초
-   <label style="min-width:auto">속도</label><select id="spd"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>
-   <label style="min-width:auto"><input id="smooth" type="checkbox" checked> 부드럽게</label>
+   <button id="addKey">Add key</button><button id="delKey">Delete key</button>
+   <label style="min-width:auto">Length</label><input id="dur" type="number" step="0.1" min="0.2" style="width:64px">s
+   <label style="min-width:auto">Speed</label><select id="spd"><option>0.25</option><option>0.5</option><option selected>1</option><option>2</option></select>
+   <label style="min-width:auto"><input id="smooth" type="checkbox" checked> Smooth</label>
    <span id="tlab" style="color:var(--dim)"></span>
   </div>
   <canvas id="tlc"></canvas>
@@ -79,14 +79,14 @@ let S = {bones: {}, parts: [], anims: {}, cur: 'idle'};
 let mode = 'anim', tool = 'rot', sel = null, t = 0, playing = true, showBones = true, speed = 1;
 let view = {s: 1, x: 0, y: 0};
 
-// ───── 데이터 ─────
+// ───── data ─────
 const IM = {}, ALPHA = {};
 D.parts.forEach(p => {
   const im = new Image(); im.src = p.src; IM[p.name] = im;
   im.onload = () => { const c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
     const g = c.getContext('2d'); g.drawImage(im, 0, 0); ALPHA[p.name] = g.getImageData(0, 0, p.w, p.h).data; };
 });
-// 드리운 그림자 (11-14): 받는 파츠 바로 위에 곱하기, 받는 파츠 실루엣 다각형으로 자르고, 드리운 파츠 뼈를 따라 움직임
+// cast shadows: multiplied right above the receiving part, clipped to the receiver's silhouette polygon, moving with the casting part's bone
 const SH = D.shadows || [], SIM = {};
 SH.forEach(s => { const im = new Image(); im.src = s.src; SIM[s.name] = im; });
 let showShadows = true;
@@ -97,17 +97,17 @@ function drawShadows(p, V) {
     ctx.save(); ctx.setTransform(...mul(V, W[p.bone])); ctx.beginPath(); s.clip.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip();
     ctx.setTransform(...mul(V, W[c.bone])); ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(im, s.x, s.y, s.w, s.h); ctx.restore(); }
 }
-// 가중치 메시 (11-14 저녁, mesh_skin.py 와 같은 식): 관절 근처 정점이 부모·자식 뼈 둘을 50:50 까지 섞어 이음선이 붙어서 휜다
+// weighted mesh (same as mesh_skin.py): vertices near a joint blend parent and child bones up to 50:50 so seams stay closed while bending
 const MS = (D.meshes && D.meshes.parts) || null;
 let useMesh = !!MS;
 const fall = x => x >= 1 ? 0 : x <= 0 ? 1 : 1 - x * x * (3 - 2 * x);
 function below(a, b) { let x = S.bones[b]; while (x && x.parent) { if (x.parent === a) return x; x = S.bones[x.parent]; } return null; }
-// 11-22 (REPORT 1·2번, mesh_skin.py 와 같음): 얼굴 부품은 얼굴 위에 떠 있는 조각(이음 마당에 안 섞음 → 깜빡임이 반만 감기지 않게),
-// 가닥 파츠는 "chain": 파츠 이름 이 달린 사슬 뼈를 따라 제 뼈 몫을 나눠 휘게 (예전엔 사슬 뼈가 있어도 뿌리 뼈에만 붙어 통째로 돌았음)
+// face parts float above the face and are not blended into the joint field (so blinks do not half-close),
+// strand parts use "chain": the part is split across the bones of its chain instead of rotating as one piece around the root bone
 const FACE_RE = /(^|_)(eye|eyes|eyelash|lash|lashes|eyelid|brow|brows|eyebrow|mouth|lip|lips|pupil|iris)(_|$|\d)/;
 const isFace = n => FACE_RE.test(String(n).toLowerCase());
 function chainOf(p) { const out = [p.bone];
-  // 11-30 anim2: chain_also = 같은 사슬을 함께 쓰는 다른 파츠 (한 뼈에 파츠 여럿, mesh_skin.chain_of 와 같음, 필드 없으면 예전과 같음)
+  // chain_also = other parts sharing the same chain (several parts on one bone, same as mesh_skin.chain_of; without the field it behaves as before)
   for (;;) { const nx = Object.values(S.bones).find(b => b.parent === out[out.length - 1] && (b.chain === p.name || (b.chain_also || []).includes(p.name))); if (!nx) return out; out.push(nx.name); } }
 function chainW(p, M, ch) {
   const J = ch.map(n => [S.bones[n].px, S.bones[n].py]), n = ch.length, V = M.v;
@@ -118,26 +118,26 @@ function chainW(p, M, ch) {
     for (let k = 0; k < n; k++) { const a = P[k], b = P[k + 1], ab = [b[0] - a[0], b[1] - a[1]], L2 = Math.max(1e-9, ab[0] * ab[0] + ab[1] * ab[1]);
       const u = ((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / L2, uc = Math.min(1, Math.max(0, u)), dd = Math.hypot(x - (a[0] + uc * ab[0]), y - (a[1] + uc * ab[1]));
       if (dd < bd - 1e-9) { bd = dd; bk = k; bu = u; } }
-    const hw = ch.slice(1).some(c => S.bones[c].limb) ? 0.3 : 0.5;   // 11-24 팔다리 사슬은 관절 둘레만 섞음 (mesh_skin.chain_weights 와 같음)
+    const hw = ch.slice(1).some(c => S.bones[c].limb) ? 0.3 : 0.5;   // limb chains blend only around the joints (same as mesh_skin.chain_weights)
     const u = Math.min(1, Math.max(0, bu)), wp = bk > 0 ? 0.5 * fall(u / hw) : 0, wn = bk < n - 1 ? 0.5 * fall((1 - u) / hw) : 0;
     const w = {[ch[bk]]: 1 - wp - wn}; if (wp > 1e-4) w[ch[bk - 1]] = wp; if (wn > 1e-4) w[ch[bk + 1]] = wn; return w; });
 }
 function meshW(p) {
   const M = MS && MS[p.name], b = S.bones[p.bone]; if (!M || !b) return null;
-  if (M.lam) {   // 늘어나는 메시 (11-14 밤, mesh_skin.weights_stretch 와 같음): 자리마다 하나인 마당 = λ·(뼈별 최대 κ 비율) + (1-λ)·제 뼈
+  if (M.lam) {   // stretchy mesh (same as mesh_skin.weights_stretch): one field per place = lambda * (per-bone max kappa ratio) + (1 - lambda) * own bone
     if (isFace(p.name)) return M.v.map(() => [[p.bone, 1]]);
     const boneOf = Object.fromEntries(S.parts.map(q => [q.name, q.bone]));
     const ch = chainOf(p), cw = ch.length > 1 ? chainW(p, M, ch) : null;
-    // 11-30 큐웬 리깅(S.limbNoPull): 팔다리가 아닌 파츠는 팔다리 파츠 뼈에 안 끌려감(땅 고정 IK 다리가 머리·몸을 구기지 않게), 팔다리 쪽만 몸에 붙음
+    // non-limb parts are not pulled by limb bones (S.limbNoPull), so planted IK legs do not crumple head and body; only limbs stick to the body
     const limbP = S.limbNoPull ? new Set(Object.values(S.bones).filter(bb => bb.limb && bb.chain).map(bb => bb.chain)) : null;
     const noPull = limbP && !limbP.has(p.name);
-    // 11-30 anim2 (표시 없으면 예전과 같음): 소품("prop" 파츠, 봉 등)은 딱딱하게·남을 안 끎, S.limbOwn 이면 팔다리는 조상 뼈 파츠(몸)에만 붙음
-    // (허리에 댄 손이 치마·방울에 붙어 있다가 팔을 들면 손이 거기 남아 늘어나던 것 막음)
+    // props ("prop" parts, e.g. a staff) stay rigid and do not drag others; with S.limbOwn limbs attach only to the ancestor bone part (the body)
+    // (prevents a hand resting at the waist from staying behind and stretching when the arm is raised)
     if (p.prop) return M.v.map(() => [[p.bone, 1]]);
     const propN = new Set(S.parts.filter(q => q.prop).map(q => q.name));
-    const ownL = S.limbOwn && limbP && limbP.has(p.name);   // 팔다리는 흔들리는 부속(physics 뼈: 치마·방울·깃)과 다른 팔다리에 안 붙음
+    const ownL = S.limbOwn && limbP && limbP.has(p.name);   // limbs do not attach to swinging attachments (physics bones: skirt, bells, collar) or to other limbs
     const physB = new Set(((S.human && S.human.physics) || []).map(x => x.bone));
-    // 팔다리 뿌리 관절(어깨·골반) 둘레(첫 마디 길이의 0.6배)만 몸에 붙고, 손·발 쪽은 제 사슬만 (쉬는 자세에 몸 옆에 닿아 있던 손이 몸에 남아 늘어나지 않게)
+    // only the area around the limb root joint (shoulder, hip; 0.6x the first segment length) sticks to the body; hand and foot follow their own chain
     let rootR = 0, rx = 0, ry = 0; if (ownL && ch.length > 1) { rx = S.bones[ch[0]].px; ry = S.bones[ch[0]].py; rootR = 0.6 * Math.hypot(S.bones[ch[1]].px - rx, S.bones[ch[1]].py - ry); }
     return M.lam.map((lam, i) => { const ws = new Map(); const farL = ownL && Math.hypot(M.v[i][0] - rx, M.v[i][1] - ry) > rootR;
       for (const [qn, k] of Object.entries(M.kap[i])) { if (noPull && limbP.has(qn)) continue; if (propN.has(qn)) continue;
@@ -148,7 +148,7 @@ function meshW(p) {
         const own = top.filter(e => e[0] === p.bone); return [...(own.length ? own : [[p.bone, 0]]), ...top.filter(e => e[0] !== p.bone)]; }
       const o = new Map(); ws.forEach((k, bb) => o.set(bb, lam * k / tot)); o.set(p.bone, (o.get(p.bone) || 0) + (1 - lam));
       if (cw) { const wo = o.get(p.bone) || 0; o.delete(p.bone); for (const [bb, f] of Object.entries(cw[i])) o.set(bb, (o.get(bb) || 0) + wo * f); }
-      if (M.wm) {   // 11-17 가벼운 메시: 문턱 t=max(WMIN, (WMAX+1)번째 몫)을 빼고 다시 나눔 (mesh_skin._prune 과 같음)
+      if (M.wm) {   // light mesh: drop the threshold t = max(WMIN, (WMAX+1)-th share) and renormalize (same as mesh_skin._prune)
         const vs = [...o.values()].sort((a, c) => c - a), th = Math.max(M.wm[1], vs.length > M.wm[0] ? vs[M.wm[0]] : 0);
         for (const [bb, w] of [...o.entries()]) { if (w - th > 0) o.set(bb, w - th); else o.delete(bb); }
         if (!o.size) return [[p.bone, 1]]; }
@@ -158,9 +158,9 @@ function meshW(p) {
   }
   const nb = [];
   for (const q of S.parts) { if (q.name === p.name || q.bone === p.bone || !MS[q.name]) continue; const c = S.bones[q.bone]; if (!c) continue;
-    const j = below(q.bone, p.bone) || below(p.bone, q.bone); if (!j) continue;   // 조상-자손 뼈 사이 도는 관절
+    const j = below(q.bone, p.bone) || below(p.bone, q.bone); if (!j) continue;   // joint between ancestor and descendant bones
     nb.push([q.name, q.bone, j.px, j.py, Math.min(70, Math.max(10, 0.5 * Math.min(M.thick, MS[q.name].thick)))]); }
-  const gl = [];   // 형제·사촌 뼈 파츠는 맞닿은 테두리만 붙임 (mesh_skin.glues)
+  const gl = [];   // sibling and cousin bone parts are glued along touching borders only (mesh_skin.glues)
   if (D.meshes.glue !== false) for (const q of S.parts) { if (q.name === p.name || q.bone === p.bone || !MS[q.name] || !S.bones[q.bone]) continue;
     if (below(q.bone, p.bone) || below(p.bone, q.bone)) continue;
     gl.push([q.name, q.bone, Math.min(24, Math.max(6, 0.25 * Math.min(M.thick, MS[q.name].thick)))]); }
@@ -176,7 +176,7 @@ function meshW(p) {
 const rigidW = wt => wt.every(ws => ws.length === 1 || ws.slice(1).every(e => e[1] < 1e-6));
 function meshPose(p, wt) { return MS[p.name].v.map(([x, y], i) => { let X = 0, Y = 0;
   for (const [bn, w] of wt[i]) { const m = W[bn]; X += w * (m[0] * x + m[2] * y + m[4]); Y += w * (m[1] * x + m[3] * y + m[5]); } return [X, Y]; }); }
-// 메시는 WebGL 로 한 번에 그려 2D 캔버스에 얹음 (삼각형 잘라 그리기는 반투명 픽셀이 겹쳐 줄이 보여서, 11-14). WebGL 없으면 아래 2D 방식.
+// the mesh is drawn with WebGL at once and composited on the 2D canvas (per-triangle clipping shows lines where semi-transparent pixels overlap); 2D fallback below
 let GL = null;
 function glInit() {
   if (GL !== null) return GL; GL = false;
@@ -211,7 +211,7 @@ function drawMeshGL(p, im, V, wt, tc = ctx) {
   tc.save(); tc.setTransform(1, 0, 0, 1, 0, 0); tc.drawImage(G.c, 0, 0); tc.restore();
   return true;
 }
-function drawMesh(p, im, V, wt, tc = ctx) {   // 삼각형마다 아핀으로 (조금 넓힌 삼각형으로 잘라 틈 줄 없음)
+function drawMesh(p, im, V, wt, tc = ctx) {   // per triangle with an affine transform (slightly enlarged triangles, so no gap lines)
   if (drawMeshGL(p, im, V, wt, tc)) return;
   const ctx = tc;
   const M = MS[p.name], v = M.v, T = M.t, P = meshPose(p, wt), e = 1.1 / Math.abs(V[0] || 1);
@@ -232,13 +232,13 @@ function fresh() {
   ps.forEach(p => { const b = p.bone || p.name;
     if (!bones[b]) bones[b] = {name: b, parent: p.parent || 'root', px: p.pivot ? p.pivot[0] : p.x + p.w / 2, py: p.pivot ? p.pivot[1] : p.y + p.h / 2}; });
   Object.values(bones).forEach(b => { if (b.parent && !bones[b.parent]) bones[b.parent] = {name: b.parent, parent: 'root', px: b.px, py: b.py}; });
-  // 손에 쥔 무기(관절이 손 그림 안에 있음)는 손 뼈를 따라가게
+  // a held weapon (joint inside the hand drawing) follows the hand bone
   for (const w of Object.values(bones)) { if (!/staff|weapon|sword|wand|spear|gun|axe/.test(w.name) || !/^(root|hip|torso)$/.test(w.parent || '')) continue;
     const h = ps.find(p => /hand/.test(p.bone || p.name) && w.px >= p.x - 12 && w.px <= p.x + p.w + 12 && w.py >= p.y - 12 && w.py <= p.y + p.h + 12);
     if (h) w.parent = h.bone || h.name; }
-  return {bones, parts: ps.map(p => ({name: p.name, ko: p.ko || '', bone: p.bone || p.name, x: p.x, y: p.y, w: p.w, h: p.h})), anims: presets(bones), cur: 'idle'};
+  return {bones, parts: ps.map(p => ({name: p.name, ko: '', bone: p.bone || p.name, x: p.x, y: p.y, w: p.w, h: p.h})), anims: presets(bones), cur: 'idle'};
 }
-// 이름으로 흔드는 정도를 짐작한 기본 애니메이션
+// default animations guessed from the bone names
 function presets(bones) {
   const rules = [
     [/tassel|chain|ribbon|bow(?!k)|tail|sash|strap/, 9, 0.35], [/hair/, 4, 0.25], [/hat|cap|helm/, 2.5, 0.2],
@@ -256,11 +256,11 @@ function presets(bones) {
     keys.sort((a, b) => a.t - b.t); idle.bones[b.name] = keys;
   });
   if (bones.torso) idle.bones.torso = [{t: 0, r: 0, x: 0, y: 0, sx: 1, sy: 1}, {t: 1, r: 0.8, x: 0, y: -1.5, sx: 1, sy: 1.015}, {t: 2, r: 0, x: 0, y: 0, sx: 1, sy: 1}];
-  // 공격: 무기·팔 휘두르기
+  // attack: swing weapon and arm
   const W = Object.keys(bones).find(n => /staff|weapon|sword|wand|spear/.test(n));
   const A = Object.keys(bones).find(n => /arm_r|arm_right|arm$/.test(n));
   const K = (tt, r, x = 0, y = 0) => ({t: tt, r, x, y, sx: 1, sy: 1});
-  const held = W && A && /hand/.test(bones[W].parent || '');   // 무기가 손을 따라가면 팔이 크게, 무기는 손목만큼
+  const held = W && A && /hand/.test(bones[W].parent || '');   // if the weapon follows the hand, the arm swings wide and the weapon only by the wrist
   if (W) atk.bones[W] = held ? [K(0, 0), K(0.35, 10), K(0.55, -18), K(0.8, -12), K(1.2, 0)] : [K(0, 0), K(0.35, 28, 8, -6), K(0.55, -42, -10, 6), K(0.8, -30, -6, 4), K(1.2, 0)];
   if (A) atk.bones[A] = held ? [K(0, 0), K(0.35, 24), K(0.55, -30), K(0.8, -20), K(1.2, 0)] : [K(0, 0), K(0.35, 18), K(0.55, -22), K(0.8, -15), K(1.2, 0)];
   if (bones.torso) atk.bones.torso = [K(0, 0), K(0.35, 4), K(0.55, -6), K(0.8, -4), K(1.2, 0)];
@@ -268,7 +268,7 @@ function presets(bones) {
   return {idle, attack: atk};
 }
 function load() { try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.bones && j.parts) return j; } catch (e) {} return null; }
-function pick() {   // 말로 만든 프로젝트(D.project, rev)가 브라우저에 저장된 것보다 새로우면 그걸 쓴다 (11-13)
+function pick() {   // use the project made by the assistant (D.project, rev) if it is newer than the one saved in the browser
   const L = load(), P = D.project;
   if (P && P.bones && (!L || (L.rev || 0) < (P.rev || 0))) {
     if (L) localStorage.setItem(KEY + ':bak', JSON.stringify(L));
@@ -282,13 +282,13 @@ function pick() {   // 말로 만든 프로젝트(D.project, rev)가 브라우�
 S = pick();
 function save(msg) { localStorage.setItem(KEY, JSON.stringify(S)); if (msg) hint(msg); }
 
-// ───── 행렬 ─────
+// ───── matrices ─────
 const mul = (m, n) => [m[0]*n[0]+m[2]*n[1], m[1]*n[0]+m[3]*n[1], m[0]*n[2]+m[2]*n[3], m[1]*n[2]+m[3]*n[3], m[0]*n[4]+m[2]*n[5]+m[4], m[1]*n[4]+m[3]*n[5]+m[5]];
 const inv = m => { const d = m[0]*m[3]-m[1]*m[2]; return [m[3]/d, -m[1]/d, -m[2]/d, m[0]/d, (m[2]*m[5]-m[3]*m[4])/d, (m[1]*m[4]-m[0]*m[5])/d]; };
 const ap = (m, x, y) => [m[0]*x+m[2]*y+m[4], m[1]*x+m[3]*y+m[5]];
 const I = [1, 0, 0, 1, 0, 0];
 
-// ───── 애니메이션 값 ─────
+// ───── animation values ─────
 const anim = () => S.anims[S.cur];
 function sample(bn, tt) {
   const ks = (anim() && anim().bones[bn]) || []; const z = {r: 0, x: 0, y: 0, sx: 1, sy: 1};
@@ -298,11 +298,11 @@ function sample(bn, tt) {
   const a = ks[i], b = ks[i + 1]; const u = EASE[curveOf(anim(), a)]((tt - a.t) / (b.t - a.t));
   const o = {}; for (const c of ['r', 'x', 'y', 'sx', 'sy']) o[c] = a[c] + (b[c] - a[c]) * u; return o;
 }
-// 11-22 (REPORT 3번): 키마다 곡선 c = linear|smooth|in|out|step (없으면 애니의 '부드럽게'). 스파인 베지어 [t0+dt/3,y1, t0+2dt/3,y2] 와 정확히 같음
+// per-key curve c = linear|smooth|in|out|step (default: the animation's "Smooth" flag); identical to the Spine bezier [t0+dt/3,y1, t0+2dt/3,y2]
 const EASE = {linear: u => u, smooth: u => u * u * (3 - 2 * u), in: u => u * u * u, out: u => 1 - (1 - u) ** 3, step: u => 0};
 const BEZ = {linear: [1 / 3, 2 / 3], smooth: [0, 1], in: [0, 0], out: [1, 1]};
 const curveOf = (A, k) => (k && k.c && EASE[k.c]) ? k.c : (A && A.smooth ? 'smooth' : 'linear');
-// 슬롯 색 키 (11-22 REPORT 1·4번: 투명도 켜고 끄기·피격 번쩍임): A.slots[파츠] = [{t, a, color:'rrggbb', flash:0~1, flashColor:'rrggbb', c}]
+// slot colour keys (alpha on/off, hit flash): A.slots[part] = [{t, a, color:'rrggbb', flash:0~1, flashColor:'rrggbb', c}]
 const hex3 = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return [1, 1, 1]; const v = parseInt(m[1], 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
 const slotVal = k => { const c = hex3(k.color), f = hex3(k.flashColor || 'ffffff'), fl = Math.min(1, Math.max(0, +k.flash || 0));
   return [...c, k.a === undefined ? 1 : Math.min(1, Math.max(0, +k.a)), f[0] * fl, f[1] * fl, f[2] * fl]; };
@@ -313,7 +313,7 @@ function slotAt(name, tt) {
   const a = slotVal(ks[i]), b = slotVal(ks[i + 1]), u = EASE[curveOf(A, ks[i])]((tt - ks[i].t) / (ks[i + 1].t - ks[i].t));
   return a.map((v, j) => v + (b[j] - v) * u);
 }
-// 그리는 순서 키 (11-22 REPORT 3번): A.draw = [{t, move: {파츠: 앞(+)/뒤(-)로 몇 칸}}] (move 비면 처음 순서), 계단식
+// draw-order keys: A.draw = [{t, move: {part: places forward(+)/back(-)}}] (empty move = original order), stepped
 function moveOrder(names, move) {
   const n = names.length, out = new Array(n).fill(null), rest = [];
   const mv = names.map((nm, i) => [nm, i]).filter(([nm]) => move && Number.isFinite(+move[nm]) && +move[nm] !== 0);
@@ -337,7 +337,7 @@ function tintLayer() { if (!TC) { const a = document.createElement('canvas'), b 
   for (const c of TC) { if (c.canvas.width !== cv.width || c.canvas.height !== cv.height) { c.canvas.width = cv.width; c.canvas.height = cv.height; }
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); }
   return TC[0]; }
-function tintFlush(st) {   // 색 곱하기(빛) + 번쩍임(어두운 색 = 스파인 두 색 틴트) + 투명도
+function tintFlush(st) {   // colour multiply (light) + flash (dark colour = Spine two-colour tint) + alpha
   const [A, B] = TC, w = cv.width, h = cv.height; A.setTransform(1, 0, 0, 1, 0, 0);
   if (st[0] < 0.999 || st[1] < 0.999 || st[2] < 0.999) { B.drawImage(A.canvas, 0, 0);
     A.globalCompositeOperation = 'multiply'; A.fillStyle = `rgb(${st[0] * 255},${st[1] * 255},${st[2] * 255})`; A.fillRect(0, 0, w, h);
@@ -356,7 +356,7 @@ function solve(tt) {
   Object.keys(S.bones).forEach(go);
 }
 
-// ───── 그리기 ─────
+// ───── drawing ─────
 function resize() { const r = cv.getBoundingClientRect(), dp = devicePixelRatio || 1; cv.width = r.width * dp; cv.height = r.height * dp;
   const q = tlc.getBoundingClientRect(); tlc.width = q.width * dp; tlc.height = q.height * dp; }
 function fit() { const r = cv.getBoundingClientRect(); const s = Math.min(r.width / D.size[0], r.height / D.size[1]) * 0.92;
@@ -393,45 +393,45 @@ function drawTL() {
   for (const [bn, ks] of Object.entries(A.bones)) { const me = sel && sel.bone === bn; tctx.fillStyle = me ? '#ff5fa2' : '#4fc3ff55';
     for (const k of ks) { const x = X(k.t), y = me ? h * 0.62 : h * 0.86, r = (me ? 6 : 3) * dp; tctx.beginPath(); tctx.moveTo(x, y - r); tctx.lineTo(x + r, y); tctx.lineTo(x, y + r); tctx.lineTo(x - r, y); tctx.fill(); } }
   tctx.fillStyle = '#ffd54f'; tctx.fillRect(X(t) - dp, 0, 2 * dp, h);
-  $('tlab').textContent = `${t.toFixed(2)} / ${A.dur}초`;
+  $('tlab').textContent = `${t.toFixed(2)} / ${A.dur} s`;
 }
 
-// ───── 화면 패널 ─────
+// ───── side panel ─────
 function hint(s) { $('hint').textContent = s; clearTimeout(hint.k); hint.k = setTimeout(() => $('hint').textContent = mode === 'rig' ? HR : HA, 3500); }
-const HA = '파츠를 끌면 그 뼈가 움직이고 지금 시각에 키가 들어가요 · 빈 곳 끌기=화면 이동 · 휠/두 손가락=확대';
-const HR = '점(관절)을 끌어 회전 중심을 옮기고, 오른쪽에서 붙을 뼈·부모 뼈·그리는 순서를 바꿔요';
+const HA = 'Drag a part to move its bone and set a key at the current time · drag empty space = pan · wheel / pinch = zoom';
+const HR = 'Drag a dot (joint) to move the rotation centre; on the right, change the bone a part follows, the parent bone and the draw order';
 function bonesOf() { return Object.keys(S.bones); }
 function isDesc(a, b) { let x = S.bones[a]; while (x) { if (x.name === b) return true; x = S.bones[x.parent]; } return false; }
 function panel() {
   const A = anim(), box = $('selBox'); let h = '';
   if (sel) { const p = S.parts.find(q => q.name === sel.part), b = S.bones[sel.bone];
-    h += `<h3>선택</h3><div class="row"><b>${p ? p.name + ' ' + (p.ko ? '(' + p.ko + ')' : '') : '뼈 ' + b.name}</b></div>`;
+    h += `<h3>Selection</h3><div class="row"><b>${p ? p.name : 'Bone ' + b.name}</b></div>`;
     if (mode === 'rig') {
-      if (p) h += `<div class="row"><label>붙은 뼈</label><select id="pBone">${bonesOf().map(n => `<option ${n === p.bone ? 'selected' : ''}>${n}</option>`).join('')}</select><button id="pNew">새 뼈</button></div>
-        <div class="row"><label>순서</label><button id="pUp">앞으로</button><button id="pDn">뒤로</button><span style="color:var(--dim)">${S.parts.indexOf(p) + 1}/${S.parts.length}</span></div>`;
-      if (b.name !== 'root') h += `<div class="row"><label>부모 뼈</label><select id="bPar">${bonesOf().filter(n => !isDesc(n, b.name)).map(n => `<option ${n === b.parent ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
-      h += `<div class="row"><label>관절</label><input type="number" id="bx" value="${b.px.toFixed(0)}"><input type="number" id="by" value="${b.py.toFixed(0)}"></div>`;
+      if (p) h += `<div class="row"><label>Bone</label><select id="pBone">${bonesOf().map(n => `<option ${n === p.bone ? 'selected' : ''}>${n}</option>`).join('')}</select><button id="pNew">New bone</button></div>
+        <div class="row"><label>Order</label><button id="pUp">Forward</button><button id="pDn">Back</button><span style="color:var(--dim)">${S.parts.indexOf(p) + 1}/${S.parts.length}</span></div>`;
+      if (b.name !== 'root') h += `<div class="row"><label>Parent</label><select id="bPar">${bonesOf().filter(n => !isDesc(n, b.name)).map(n => `<option ${n === b.parent ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`;
+      h += `<div class="row"><label>Joint</label><input type="number" id="bx" value="${b.px.toFixed(0)}"><input type="number" id="by" value="${b.py.toFixed(0)}"></div>`;
     } else { const v = sample(b.name, t);
-      h += `<div class="row"><label>회전</label><input type="number" id="vr" step="1" value="${v.r.toFixed(1)}">°</div>
-        <div class="row"><label>이동</label><input type="number" id="vx" step="1" value="${v.x.toFixed(1)}"><input type="number" id="vy" step="1" value="${v.y.toFixed(1)}"></div>
-        <div class="row"><label>크기</label><input type="number" id="vsx" step="0.01" value="${v.sx.toFixed(2)}"><input type="number" id="vsy" step="0.01" value="${v.sy.toFixed(2)}"></div>
-        <div class="row"><button id="clrB">이 뼈 키 모두 지우기</button></div>`; }
-  } else h += `<h3>선택</h3><div style="color:var(--dim)">그림에서 파츠를 누르거나 아래 목록에서 뼈를 고르세요.</div>`;
-  if (mode === 'anim' && A) h += `<div class="row" style="margin-top:8px"><button id="renA">애니 이름 바꾸기</button><button id="delA">애니 지우기</button></div>`;
+      h += `<div class="row"><label>Rotate</label><input type="number" id="vr" step="1" value="${v.r.toFixed(1)}">°</div>
+        <div class="row"><label>Move</label><input type="number" id="vx" step="1" value="${v.x.toFixed(1)}"><input type="number" id="vy" step="1" value="${v.y.toFixed(1)}"></div>
+        <div class="row"><label>Scale</label><input type="number" id="vsx" step="0.01" value="${v.sx.toFixed(2)}"><input type="number" id="vsy" step="0.01" value="${v.sy.toFixed(2)}"></div>
+        <div class="row"><button id="clrB">Clear all keys of this bone</button></div>`; }
+  } else h += `<h3>Selection</h3><div style="color:var(--dim)">Click a part in the picture or pick a bone from the list below.</div>`;
+  if (mode === 'anim' && A) h += `<div class="row" style="margin-top:8px"><button id="renA">Rename anim</button><button id="delA">Delete anim</button></div>`;
   box.innerHTML = h;
   const on = (id, ev, f) => { const e = $(id); if (e) e.addEventListener(ev, f); };
   on('pBone', 'change', e => { const p = S.parts.find(q => q.name === sel.part); p.bone = e.target.value; sel.bone = p.bone; save(); refresh(); });
   on('pNew', 'click', () => { const p = S.parts.find(q => q.name === sel.part); const old = S.bones[p.bone]; let n = p.name + '_bone', i = 2; while (S.bones[n]) n = p.name + '_bone' + i++;
-    S.bones[n] = {name: n, parent: p.bone, px: old.px, py: old.py}; p.bone = n; sel.bone = n; save('새 뼈 ' + n + ' 을 만들었어요. 점을 끌어 관절을 옮기세요'); refresh(); });
+    S.bones[n] = {name: n, parent: p.bone, px: old.px, py: old.py}; p.bone = n; sel.bone = n; save('Created bone ' + n + '. Drag its dot to move the joint'); refresh(); });
   on('pUp', 'click', () => mv(1)); on('pDn', 'click', () => mv(-1));
   on('bPar', 'change', e => { S.bones[sel.bone].parent = e.target.value; save(); refresh(); });
   on('bx', 'change', e => { S.bones[sel.bone].px = +e.target.value; save(); refresh(); });
   on('by', 'change', e => { S.bones[sel.bone].py = +e.target.value; save(); refresh(); });
   for (const [id, c] of [['vr', 'r'], ['vx', 'x'], ['vy', 'y'], ['vsx', 'sx'], ['vsy', 'sy']]) on(id, 'change', e => { const v = sample(sel.bone, t); v[c] = +e.target.value; setKey(sel.bone, v); });
   on('clrB', 'click', () => { delete anim().bones[sel.bone]; save(); refresh(); });
-  on('renA', 'click', () => { const n = prompt('새 이름', S.cur); if (n && !S.anims[n]) { S.anims[n] = S.anims[S.cur]; delete S.anims[S.cur]; S.cur = n; save(); refresh(); } });
-  on('delA', 'click', () => { if (Object.keys(S.anims).length > 1 && confirm(S.cur + ' 애니를 지울까요?')) { delete S.anims[S.cur]; S.cur = Object.keys(S.anims)[0]; save(); refresh(); } });
-  // 뼈 목록 (트리)
+  on('renA', 'click', () => { const n = prompt('New name', S.cur); if (n && !S.anims[n]) { S.anims[n] = S.anims[S.cur]; delete S.anims[S.cur]; S.cur = n; save(); refresh(); } });
+  on('delA', 'click', () => { if (Object.keys(S.anims).length > 1 && confirm('Delete animation ' + S.cur + '?')) { delete S.anims[S.cur]; S.cur = Object.keys(S.anims)[0]; save(); refresh(); } });
+  // bone list (tree)
   const kids = {}; Object.values(S.bones).forEach(b => (kids[b.parent] = kids[b.parent] || []).push(b.name));
   let L = ''; const rec = (n, d) => { const hk = A && A.bones[n] && A.bones[n].length; L += `<div data-b="${n}" class="${sel && sel.bone === n ? 'sel' : ''}" style="padding-left:${6 + d * 14}px">${n}${hk ? '<span class="k">◆</span>' : ''}</div>`; (kids[n] || []).forEach(c => rec(c, d + 1)); };
   rec('root', 0); $('bones').innerHTML = L;
@@ -445,7 +445,7 @@ function setKey(bn, v) { const A = anim(); const ks = A.bones[bn] = A.bones[bn] 
   const k = {t: tt, r: v.r, x: v.x, y: v.y, sx: v.sx, sy: v.sy}; const i = ks.findIndex(q => Math.abs(q.t - tt) < 1e-3);
   if (i >= 0) ks[i] = k; else { ks.push(k); ks.sort((a, b) => a.t - b.t); } save(); draw(); }
 
-// ───── 입력 ─────
+// ───── input ─────
 const ptrs = new Map(); let drag = null;
 function toWorld(cx, cy) { return [(cx - view.x) / view.s, (cy - view.y) / view.s]; }
 function hit(wx, wy) {
@@ -479,27 +479,27 @@ cv.addEventListener('pointermove', e => {
     else { const k = Math.max(0.05, Math.hypot(wx - drag.jx, wy - drag.jy) / Math.max(1, drag.d0)); v.sx = drag.base.sx * k; v.sy = drag.base.sy * k; }
     setKey(drag.bone, v); }
 });
-const up = e => { ptrs.delete(e.pointerId); if (drag && drag.joint) save('관절을 옮겼어요'); if (drag && drag.bone) panel(); if (ptrs.size < 2) drag = null; };
+const up = e => { ptrs.delete(e.pointerId); if (drag && drag.joint) save('Joint moved'); if (drag && drag.bone) panel(); if (ptrs.size < 2) drag = null; };
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(-e.deltaY * 0.0015); view.x = e.offsetX - (e.offsetX - view.x) * k; view.y = e.offsetY - (e.offsetY - view.y) * k; view.s *= k; draw(); }, {passive: false});
 let tdrag = false; const tset = e => { const r = tlc.getBoundingClientRect(), A = anim(); t = Math.max(0, Math.min(A.dur, (e.clientX - r.left - 10) / (r.width - 20) * A.dur)); playing = false; $('play').textContent = '▶'; panel(); draw(); };
 tlc.addEventListener('pointerdown', e => { tdrag = true; tlc.setPointerCapture(e.pointerId); tset(e); });
 tlc.addEventListener('pointermove', e => tdrag && tset(e)); tlc.addEventListener('pointerup', () => tdrag = false);
 
-// ───── 단추 ─────
+// ───── buttons ─────
 function setMode(m) { mode = m; $('mRig').classList.toggle('on', m === 'rig'); $('mAnim').classList.toggle('on', m === 'anim'); $('tools').style.display = m === 'anim' ? '' : 'none';
   if (m === 'rig') { playing = false; $('play').textContent = '▶'; } $('tl').style.display = m === 'anim' ? '' : 'none'; setTimeout(() => { resize(); refresh(); }, 0); hint(m === 'rig' ? HR : HA); }
 $('mRig').onclick = () => setMode('rig'); $('mAnim').onclick = () => setMode('anim');
 document.querySelectorAll('#tools button').forEach(b => b.onclick = () => { tool = b.dataset.t; document.querySelectorAll('#tools button').forEach(x => x.classList.toggle('on', x === b)); });
 $('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '⏸' : '▶'; last = performance.now(); };
 $('toStart').onclick = () => { t = 0; panel(); draw(); };
-$('addKey').onclick = () => { if (!sel) return hint('먼저 뼈를 고르세요'); setKey(sel.bone, sample(sel.bone, t)); panel(); };
-$('delKey').onclick = () => { if (!sel) return; const ks = anim().bones[sel.bone] || []; const i = ks.findIndex(q => Math.abs(q.t - t) < 0.02); if (i >= 0) { ks.splice(i, 1); save(); refresh(); } else hint('지금 시각에 이 뼈 키가 없어요'); };
+$('addKey').onclick = () => { if (!sel) return hint('Pick a bone first'); setKey(sel.bone, sample(sel.bone, t)); panel(); };
+$('delKey').onclick = () => { if (!sel) return; const ks = anim().bones[sel.bone] || []; const i = ks.findIndex(q => Math.abs(q.t - t) < 0.02); if (i >= 0) { ks.splice(i, 1); save(); refresh(); } else hint('This bone has no key at the current time'); };
 $('dur').onchange = e => { anim().dur = Math.max(0.2, +e.target.value); save(); draw(); };
 $('smooth').onchange = e => { anim().smooth = e.target.checked; save(); draw(); };
 $('spd').onchange = e => speed = +e.target.value;
 $('animSel').onchange = e => { S.cur = e.target.value; t = 0; save(); refresh(); };
-$('newAnim').onclick = () => { const n = prompt('새 애니메이션 이름 (예: walk, hit)', 'anim' + Object.keys(S.anims).length); if (!n || S.anims[n]) return; S.anims[n] = {dur: 1, smooth: true, bones: {}}; S.cur = n; t = 0; save(); refresh(); };
+$('newAnim').onclick = () => { const n = prompt('New animation name (e.g. walk, hit)', 'anim' + Object.keys(S.anims).length); if (!n || S.anims[n]) return; S.anims[n] = {dur: 1, smooth: true, bones: {}}; S.cur = n; t = 0; save(); refresh(); };
 $('bonesTg').onclick = e => { showBones = !showBones; e.target.classList.toggle('on', showBones); draw(); };
 $('shTg').onclick = e => { showShadows = !showShadows; e.target.classList.toggle('on', showShadows); draw(); };
 if (!SH.length) $('shTg').style.display = 'none';
@@ -507,17 +507,17 @@ $('meshTg').onclick = e => { useMesh = !useMesh && !!MS; e.target.classList.togg
 if (!MS) $('meshTg').style.display = 'none';
 $('fit').onclick = () => { fit(); draw(); };
 $('save').onclick = () => { save(); dl(D.name + '_rig_project.json', JSON.stringify(S, null, 1)); };
-$('reset').onclick = () => { if (confirm('저장한 수정을 모두 지우고 처음 상태로 돌릴까요?')) { localStorage.removeItem(KEY); S = fresh(); sel = null; refresh(); } };
+$('reset').onclick = () => { if (confirm('Discard all saved edits and start over?')) { localStorage.removeItem(KEY); S = fresh(); sel = null; refresh(); } };
 function dl(name, text, type = 'application/json') { const a = document.createElement('a'); a.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], {type})); a.download = name; a.click(); }
 
-// ───── 스파인 4.2 JSON 내보내기 (y 위쪽, 반시계 회전) ─────
-// 11-14 저녁: 키는 오퍼스·사람이 넣은 키만 + 베지어 곡선(부드럽게 = smoothstep 과 똑같은 [t0+dt/3,a, t0+2dt/3,b]), 멈춘 구간은 stepped,
-// 메시가 있으면 가중치 메시 첨부, 애니 이벤트(apply·end). 예전처럼 30fps 로 굽기 = spineJSON({bake: true}).
+// ───── Spine 4.2 JSON export (y up, counter-clockwise rotation) ─────
+// keys are only those set by the model or a person + bezier curves (smooth = same as smoothstep [t0+dt/3,a, t0+2dt/3,b]), holds are stepped,
+// weighted mesh attached when present, animation events (apply, end). Old behaviour, baking at 30 fps = spineJSON({bake: true}).
 const r4 = v => Math.round(v * 1e4) / 1e4;
 function meshAtt(p, wt, bix) {
   const M = MS[p.name], uvs = [], vs = [];
   M.v.forEach(([x, y], i) => { uvs.push(r4((x - p.x) / p.w), r4((y - p.y) / p.h));
-    // 점마다 뼈는 뼈 번호 순서로 (11-16: 섞인 순서면 스파인 에디터 가져오기가 'Index -2 out of bounds' 로 실패, 런타임은 읽음)
+    // bones per vertex in bone index order (a mixed order makes the Spine Editor import fail with 'Index -2 out of bounds'; the runtime reads it)
     const ws = wt[i].filter(e => e[1] > 1e-4).sort((a, b) => bix[a[0]] - bix[b[0]]); let rest = 1; vs.push(ws.length);
     ws.forEach(([bn, w], j) => { const b = S.bones[bn], ww = j === ws.length - 1 ? r4(rest) : r4(w); rest -= ww;
       vs.push(bix[bn], +(x - b.px).toFixed(2), +(-(y - b.py)).toFixed(2), ww); }); });
@@ -529,10 +529,10 @@ function sparseTL(A, ks0) {
   const eq = (a, b) => a.every((v, j) => Math.abs(v - b[j]) < 1e-6), out = {};
   for (const [tl, [f, def]] of Object.entries(CH)) {
     let pts = ks.map(k => [k.t, f(k), k]); if (pts.every(q => eq(q[1], def))) continue;
-    pts = pts.filter((q, i) => !(i > 0 && i < pts.length - 1 && eq(pts[i - 1][1], q[1]) && eq(pts[i + 1][1], q[1])));   // 멈춘 구간 가운데 키는 빼도 같음
+    pts = pts.filter((q, i) => !(i > 0 && i < pts.length - 1 && eq(pts[i - 1][1], q[1]) && eq(pts[i + 1][1], q[1])));   // dropping the middle key of a hold gives the same result
     if (pts.every(q => eq(q[1], pts[0][1]))) pts = [pts[0]];
     out[tl] = pts.map(([t0, a, k], i) => { const o = {time: r4(t0)}; if (tl === 'rotate') o.value = r4(a[0]); else { o.x = r4(a[0]); o.y = r4(a[1]); }
-      if (i < pts.length - 1) { const [t1, b] = pts[i + 1], dt = t1 - t0, c = curveOf(A, k);   // 11-22 키마다 곡선 (linear 은 생략 = 직선)
+      if (i < pts.length - 1) { const [t1, b] = pts[i + 1], dt = t1 - t0, c = curveOf(A, k);   // per-key curve (linear is omitted = straight line)
         if (eq(a, b) || c === 'step') o.curve = 'stepped';
         else if (c !== 'linear') { const [y1, y2] = BEZ[c]; o.curve = a.flatMap((v, j) => [r4(t0 + dt / 3), r4(v + (b[j] - v) * y1), r4(t0 + 2 * dt / 3), r4(v + (b[j] - v) * y2)]); } }
       return o; });
@@ -548,7 +548,7 @@ function spineJSON(opt = {}) {
   S.parts.forEach(p => { const b = S.bones[p.bone]; slots.push({name: p.name, bone: p.bone, attachment: p.name});
     const wt = mesh ? meshW(p) : null; att[p.name] = wt ? {[p.name]: meshAtt(p, wt, bix)} : reg(p, b);
     const shs = SH.filter(s => s.receiver === p.name && S.parts.find(q => q.name === s.caster));
-    if (!shs.length) return;   // 드리운 그림자: 받는 파츠 뼈 클리핑 → 드리운 파츠 뼈 곱하기 슬롯 (11-14)
+    if (!shs.length) return;   // cast shadows: receiver bone clipping -> casting bone multiply slot
     const cn = p.name + '__clip';
     slots.push({name: cn, bone: p.bone, attachment: cn});
     att[cn] = {[cn]: {type: 'clipping', end: shs[shs.length - 1].name, vertexCount: shs[0].clip.length, vertices: shs[0].clip.flatMap(([x, y]) => [+(x - b.px).toFixed(2), +(-(y - b.py)).toFixed(2)])}};
@@ -561,7 +561,7 @@ function spineJSON(opt = {}) {
       const rot = [], tr = [], sc = []; for (const tt of times) { const v = sample(bn, tt); rot.push({time: tt, value: +(-v.r).toFixed(3)}); tr.push({time: tt, x: +v.x.toFixed(3), y: +(-v.y).toFixed(3)}); sc.push({time: tt, x: +v.sx.toFixed(4), y: +v.sy.toFixed(4)}); }
       out[bn] = {rotate: rot, translate: tr, scale: sc}; }
     const o = {bones: out};
-    // 11-22 슬롯 색 키 (번쩍임 있으면 rgba2 = 빛+어두운 색, 슬롯에 dark 설정) · 그리는 순서 키
+    // slot colour keys (with a flash: rgba2 = light + dark colour, dark set on the slot) and draw-order keys
     const hx = v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0');
     const so = {};
     for (const [sn, ks0] of Object.entries(A.slots || {})) { if (!S.parts.find(q => q.name === sn) || !ks0 || !ks0.length) continue;
@@ -577,7 +577,7 @@ function spineJSON(opt = {}) {
       if (two) { const sl = slots.find(q => q.name === sn); if (sl) sl.dark = '000000'; } }
     if (Object.keys(so).length) o.slots = so;
     if (A.draw && A.draw.length) {
-      const setup = slots.map(q => q.name), groups = {};   // 파츠 슬롯 뒤에 딸린 클리핑·그림자 슬롯은 같이 움직임
+      const setup = slots.map(q => q.name), groups = {};   // clipping and shadow slots that belong to a part slot move with it
       let cur = null; for (const q of slots) { if (S.parts.find(pp => pp.name === q.name)) cur = q.name; (groups[cur] = groups[cur] || []).push(q.name); }
       o.drawOrder = [...A.draw].sort((a, b) => a.t - b.t).map(d => { const k = {time: r4(Math.min(A.dur, Math.max(0, +d.t || 0)))};
         if (!d.move || !Object.keys(d.move).length) return k;
@@ -587,7 +587,7 @@ function spineJSON(opt = {}) {
     }
     const evs = (A.events || []).filter(e => e && e.name).map(e => ({time: r4(Math.min(A.dur, Math.max(0, +e.t || 0))), name: String(e.name)})).sort((a, b) => a.time - b.time);
     if (evs.length) { o.events = evs; evs.forEach(e => events[e.name] = {}); }
-    // 한 바퀴 길이 = 애니 길이 (스파인은 마지막 키 시각을 길이로 씀)
+    // loop length = animation length (Spine uses the last key time as the length)
     const tls = Object.values(out).flatMap(t => Object.values(t)); const last = Math.max(0, ...tls.map(k => k[k.length - 1].time), ...evs.map(e => e.time));
     if (tls.length && last < r4(A.dur) - 1e-4) { const k = tls[0], L = k[k.length - 1]; delete L.curve; L.curve = 'stepped'; k.push(Object.fromEntries(Object.entries(L).filter(([q]) => q !== 'curve').concat([['time', r4(A.dur)]]))); }
     animations[an] = o; S.cur = cur; mode = keep; }
@@ -596,20 +596,20 @@ function spineJSON(opt = {}) {
   j.animations = animations; return j;
 }
 $('exp').onclick = () => { const j = spineJSON();
-  dl(D.name + '_skeleton.json', JSON.stringify(j, null, 1)); hint('스파인 JSON 을 받았어요. parts 폴더와 같은 곳에 두고 Spine 에서 Import Data 로 여세요');
+  dl(D.name + '_skeleton.json', JSON.stringify(j, null, 1)); hint('Spine JSON downloaded. Put it next to the parts folder and open it in Spine with Import Data');
 };
 
-// ───── 영상 저장 (WebM, 지금 애니 한 바퀴) ─────
+// ───── save video (WebM, one loop of the current animation) ─────
 $('rec').onclick = () => {
-  if (!window.MediaRecorder) return hint('이 브라우저는 영상 저장을 못 해요');
+  if (!window.MediaRecorder) return hint('This browser cannot record video');
   const st = cv.captureStream(30), mt = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
   const rc = new MediaRecorder(st, {mimeType: mt}), ch = []; rc.ondataavailable = e => ch.push(e.data);
   rc.onstop = () => dl(D.name + '_' + S.cur + '.webm', new Blob(ch, {type: 'video/webm'}));
   const sb = showBones; showBones = false; sel = null; t = 0; playing = true; last = performance.now(); rc.start();
-  hint('녹화 중… 한 바퀴 뒤 저장돼요'); setTimeout(() => { rc.stop(); showBones = sb; }, anim().dur * 1000 / speed + 150);
+  hint('Recording… it saves after one loop'); setTimeout(() => { rc.stop(); showBones = sb; }, anim().dur * 1000 / speed + 150);
 };
 
-// ───── 돌리기 ─────
+// ───── run ─────
 let last = performance.now();
 function loop(now) { const dt = (now - last) / 1000; last = now;
   if (playing && mode === 'anim' && anim()) { t += dt * speed; if (t > anim().dur) t %= anim().dur; draw(); if (sel && !(loop.n++ % 6) && !/INPUT|SELECT/.test((document.activeElement || {}).tagName || '')) panel(); }

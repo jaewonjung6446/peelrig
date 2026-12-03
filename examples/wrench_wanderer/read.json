@@ -1,0 +1,42 @@
+{
+ "caption_en": "A young silver-haired girl with blue eyes in a deep blue hooded cloak and short blue tunic dress, holding a giant dark gray wrench staff in her right hand, with a teal flower brooch at the collar, a black belt with a silver buckle and a dark pouch on her hip, bare legs, and dark navy knee-high boots, game character illustration on transparent background.",
+ "creature_ko": "은발에 파란 후드 망토를 두른 소녀 인간형 캐릭터로, 오른손에 자기 키만 한 거대한 렌치 지팡이를 들고 두 다리로 서 있다. 머리(후드), 렌치를 쥔 오른팔, 왼팔, 펄럭이는 망토 자락, 허리 파우치, 양 다리(부츠)를 따로 움직인다.",
+ "anims": [
+  {
+   "name": "idle",
+   "ko": "대기",
+   "kind": "idle",
+   "how": "몸통이 숨쉬듯 살짝 위아래로 오르내리고 망토 자락이 천천히 흔들리며, 렌치를 쥔 오른팔이 가볍게 까딱인다."
+  },
+  {
+   "name": "move",
+   "ko": "걷기",
+   "kind": "move",
+   "how": "양 다리를 번갈아 앞뒤로 회전하며 걷고, 몸통이 걸음마다 위아래로 튀며 망토 자락이 뒤로 펄럭이고 렌치가 어깨에 기대 흔들린다."
+  },
+  {
+   "name": "attack",
+   "ko": "렌치 내려치기",
+   "kind": "attack",
+   "how": "오른팔과 렌치를 뒤로 크게 젖혔다가 앞으로 내리찍고, 몸통이 앞으로 숙여지며 망토가 뒤로 휘날린다."
+  },
+  {
+   "name": "skill",
+   "ko": "렌치 회전 강타",
+   "kind": "skill",
+   "how": "렌치를 머리 위로 들어 한 바퀴 빙글 돌린 뒤 땅에 세게 꽂고, 그 순간 렌치 머리가 커졌다 돌아오며 몸통이 낮게 웅크리고 망토가 크게 펼쳐진다."
+  },
+  {
+   "name": "hit",
+   "ko": "피격",
+   "kind": "hit",
+   "how": "몸통과 머리가 뒤로 젖혀지며 살짝 밀려나고 렌치를 쥔 팔이 흔들리며 망토가 앞으로 펄럭였다가 원위치로 돌아온다."
+  },
+  {
+   "name": "death",
+   "ko": "쓰러짐",
+   "kind": "death",
+   "how": "무릎이 꺾이며 몸통이 앞으로 기울어 쓰러지고, 손에서 놓친 렌치가 회전하며 옆으로 떨어진 뒤 전체가 서서히 투명해진다."
+  }
+ ]
+}
