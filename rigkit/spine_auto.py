@@ -149,7 +149,9 @@ IMPACT (attacks/hits, measured from the studio's files):
   wind-up pose to contact ("in"), Apply event at contact, 2-4 frame hold ("step"), then follow-through/overshoot and a slower settle ("out").
 - Hit: frame 0 -> 2 a big knockback (body/torso 10-28 deg away from the attacker + slight squash), then a DECAYING jitter of
   alternating sign every 2-3 frames (e.g. -28, -10, +12, +2, -6, +1, 0 deg), chains whipping after it, plus a COLOR FLASH:
-  "slots": {{"*": [...]}} flash 0.8 (flashColor ffffff or ff4040) at frames 0-2, back to 0 by frame 4-6.
+  "slots": {{"*": [...]}} flash 0.3-0.45 (flashColor ffffff or ff4040) at frames 1-3, back to 0 by frame 5-7 (frame 0 stays the
+  normal colour; a stronger white flash on a light background looks like the character fading out).
+- Alpha (fade) keys only at the very END of a death/kill animation, on "*" (the whole body fades together), never in other animations.
 Typical ranges: head 2-8°, torso 1-6°, upper arm 10-60°, legs 10-35° for walk, hair/cloth chain roots 3-12° (tips more), bob 2-10 px.
 Look at the picture: some limbs may be hidden or missing as parts; only animate what exists. A "background" bone stays still
 unless asked (parallax/sway is fine). Spinning things (wheels, fans) may use a full 360 rotation per loop.
@@ -432,6 +434,9 @@ def add_blink(S, name, bones, dur):
     return f"{len(eyes)}눈 {len(starts)}번"
 
 
+FLASH_MAX = float(os.environ.get("SPINE_FLASH_MAX", "0.45"))
+
+
 def _hex(h):
     h = str(h or "").strip().lstrip("#").lower()
     return h if re.fullmatch(r"[0-9a-f]{6}", h) else None
@@ -453,8 +458,8 @@ def clean_slots(S, slots, dur):
                     o["a"] = round(min(1.0, max(0.0, float(k["a"]))), 3)
                 if _hex(k.get("color")):
                     o["color"] = _hex(k["color"])
-                if k.get("flash") is not None:
-                    o["flash"] = round(min(1.0, max(0.0, float(k["flash"]))), 3)
+                if k.get("flash") is not None:   # 12-03: 0.8 white flash read as a fade-out on frame 0 of hit (cap, SPINE_FLASH_MAX)
+                    o["flash"] = round(min(FLASH_MAX, max(0.0, float(k["flash"]))), 3)
                 if _hex(k.get("flashColor") or k.get("flash_color")):
                     o["flashColor"] = _hex(k.get("flashColor") or k.get("flash_color"))
                 c = curve_name(k.get("c") or k.get("curve"))
@@ -602,7 +607,8 @@ def apply(S, ed):
 def render(run, want, label_ko=None):
     from PIL import Image, ImageDraw, ImageFont
     p = Page(run)
-    p.ev("playing=false; showBones=false; sel=null; ['side','tl','top','askBar'].forEach(i => $(i).style.display='none'); resize(); fit(); draw();")
+    # 12-03: the English rig page has no 'askBar' element; $(i) was null and the Spine JSON export stopped here every time
+    p.ev("playing=false; showBones=false; sel=null; ['side','tl','top','askBar'].forEach(i => { if ($(i)) $(i).style.display='none'; }); resize(); fit(); draw();")
     names = p.ev("Object.keys(S.anims)")
     S = p.ev("JSON.parse(JSON.stringify(S))")
     res = {"gifs": [], "video": None, "spine": None}

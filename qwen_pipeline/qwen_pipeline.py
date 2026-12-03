@@ -411,12 +411,57 @@ Read 도구로 직접 본다:
 
 각 파츠: name(영어 snake_case), ko(한국어), layers(입력 레이어 번호 목록, 여럿이면 합쳐서 한 장으로 준다), z,
 keep(영어: 이 파츠가 담는 것 전부, 빠짐없이), complete(영어: 채울 가려진 곳), erase(영어: 입력에 섞인 다른 파츠 그림·잡티·외곽 잔선·실루엣 중 지울 것),
-not_draw(영어: 그리면 안 되는 다른 파츠들 이름 나열).
-
+not_draw(영어: 그리면 안 되는 다른 파츠들 이름 나열),
+rigid(true/false: 무기·도구·지팡이·방패·책·등불처럼 들거나 지닌 따로 된 딱딱한 물건이면 true. 몸의 일부(머리·얼굴·눈·몸통·팔다리)는 금속·로봇이어도 false, 머리카락·천·망토·꼬리·가방도 false).
+{extra}
 답은 설명 없이 JSON 하나만.
 ```json
-{{"skip": [{{"layer": 0, "why": "한국어"}}], "parts": [{{"name": "body", "ko": "몸통", "layers": [2], "z": 0, "keep": "...", "complete": "...", "erase": "...", "not_draw": "..."}}], "notes": "한국어 한 줄"}}
+{{"skip": [{{"layer": 0, "why": "한국어"}}], "parts": [{{"name": "body", "ko": "몸통", "layers": [2], "z": 0, "keep": "...", "complete": "...", "erase": "...", "not_draw": "...", "rigid": false}}], {extra_json}"notes": "한국어 한 줄"}}
 ```"""
+
+# 12-03 사용자 "경우에 따라 추가 파츠 생성도 가능하게": 원화에 아예 안 보이는 부위(몸 뒤 반대쪽 팔·다리, 뒤로 돌린 손, 벌린 입, 망토 안감)
+# 를 클로드가 필요할 때만 선언 → fill 단계가 로컬 Z-Image 로 새로 그림(zfill.build_extras). 끄기 QWEN_EXTRA_PARTS=0.
+PICK_EXTRA = """
+[추가 파츠 — 원화에 없는 파츠, 필요할 때만]
+추천 애니에 꼭 필요한데 원화에 아예 안 보이는 부위가 있으면 "extra" 에 선언한다. 대부분 그림은 0개(빈 목록), 많아야 3개.
+예: 몸 뒤에 완전히 가려져 안 보이는 반대쪽 팔·다리(걷기에서 흔들어야 함), 뒤로 돌려 숨긴 손, 공격 때 벌릴 입, 크게 펄럭일 때 드러날 망토 안감.
+이미 보이는 부위, 조금만 가려진 부위(채우기가 메움), 애니에 안 쓰일 부위는 extra 가 아니다. 이 파이프라인이 새로 그리므로 원화와 화풍이 조금 다를 수 있다.
+각 extra: name(영어 snake_case, 다른 파츠와 겹치지 않게), ko(한국어), what(영어: 무엇을 그릴지 — 모양·색·재질·방향, 원화 화풍대로),
+ref(모양·색을 빌려 올 보이는 파츠 이름, 없으면 null), flip(ref 를 좌우 반전해 바탕으로 쓸지 true/false),
+box([x0, y0, x1, y1] 원화 픽셀 좌표: 쉬는 자세에서 이 파츠가 놓일 자리, 앞 파츠 뒤에 거의 가려지게), attach(이 파츠가 자라나는 보이는 파츠 이름),
+z(위 파츠들 z 와 같은 잣대, 소수 가능: 0.5 는 z 0 과 1 사이), rigid(true/false), why(한국어: 어느 애니에 왜 필요한지).
+"""
+
+
+def extra_on():
+    return os.environ.get("QWEN_EXTRA_PARTS", "1").strip().lower() not in ("0", "false", "off", "no")
+
+
+def clean_extras(rec, src_size, log=print):
+    """클로드가 선언한 extra → pick 파츠 칸(extra: true, layers [])로. 이름 겹침·없는 ref·이상한 box 는 고치거나 버림, 최대 3개."""
+    W, H = src_size
+    names = {p["name"] for p in rec.get("parts") or []}
+    out = []
+    for e in (rec.get("extra") or [])[:3]:
+        try:
+            n = re.sub(r"[^a-z0-9_]", "_", str(e.get("name", "")).lower()).strip("_")
+            if not n or n in names:
+                n = (n or "extra") + "_x"
+            x0, y0, x1, y1 = (float(v) for v in e.get("box"))
+            x0, x1 = sorted((min(max(x0, 0), W), min(max(x1, 0), W)))
+            y0, y1 = sorted((min(max(y0, 0), H), min(max(y1, 0), H)))
+            if x1 - x0 < 8 or y1 - y0 < 8:
+                raise ValueError("box too small")
+            ref = e.get("ref") if e.get("ref") in names else None
+            out.append({"name": n, "ko": e.get("ko") or n, "layers": [], "z": float(e.get("z", 0)), "extra": True,
+                        "what": str(e.get("what") or n), "keep": str(e.get("what") or n), "complete": "",
+                        "ref": ref, "flip": bool(e.get("flip")) and ref is not None, "box": [round(x0), round(y0), round(x1), round(y1)],
+                        "attach": e.get("attach") if e.get("attach") in names else None, "rigid": bool(e.get("rigid")),
+                        "why": e.get("why", ""), "pieces": []})
+            names.add(n)
+        except (TypeError, ValueError) as ex:
+            log(f"  추가 파츠 무시: {e} ({ex})")
+    return out
 
 
 PICK_ZIMAGE = """
@@ -471,6 +516,7 @@ def st_pick(R):
     rd = jread(R / "read.json", {})
     NLr = n_layers(R)
     pr = PICK_PROMPT.format(
+        extra=PICK_EXTRA if extra_on() else "", extra_json='"extra": [], ' if extra_on() else "",
         n=NLr, src=(R / "source.png").resolve(), sheet=(R / "qwen_sheet.jpg").resolve(),
         layers=", ".join(str((R / "qwen" / f"layer_{i}_up.png").resolve()) for i in range(NLr)),
         stats=json.dumps(layer_stats(R)), creature=rd.get("creature_ko", ""),
@@ -495,7 +541,11 @@ def st_pick(R):
             assert 2 <= len(parts) <= 14, rec
             names = [p["name"] for p in parts]
             assert len(set(names)) == len(names), names
-    rec["parts"] = sorted(parts, key=lambda p: p.get("z", 0))
+    extras = clean_extras(rec, Image.open(R / "source.png").size, log=lambda *a: log(*a)) if extra_on() else []
+    if extras:
+        log(f"  추가 파츠 {len(extras)}개: " + ", ".join(f"{e['name']}({e['why']})" for e in extras))
+    rec["extra"] = [e["name"] for e in extras]
+    rec["parts"] = sorted(parts + extras, key=lambda p: p.get("z", 0))
     jwrite(out, rec)
     return rec
 
@@ -585,25 +635,27 @@ def st_check_zimage(R):
     out = R / "check.json"
     if out.exists():
         return jread(out)
-    parts = parts_list(R)
+    parts = parts_list(R, extras=False)   # 12-03: 추가 생성 파츠는 원화에 없던 것이라 빠짐·중복·MAE 에서 뺌 (extra 로 따로)
     m = metrics(R, parts)
     zrep = None
     try:
         import zorder
         if zorder.apply_pick(R, log=lambda *a: log("  " + " ".join(str(x) for x in a))):
-            parts = parts_list(R)
+            parts = parts_list(R, extras=False)
             m = metrics(R, parts)
         zrep = jread(R / "zorder.json")
     except Exception as e:
         log("  앞뒤 순서 맞추기 실패(건너뜀):", repr(e)[:200])
-    make_sheet(R, parts, R / "parts_assembled.jpg")
+    make_sheet(R, parts_list(R), R / "parts_assembled.jpg")
     dup, miss = hard_issues(m)
     zf = jread(R / "zfill.json", {})
     rec = {"mode": "zimage", "final": m, "hard_left": {"dup": dup, "missing": miss},
            "filled_px_total": zf.get("filled_px_total"), "filled": {n: v.get("filled_ratio") for n, v in (zf.get("parts") or {}).items()},
-           "zorder": {k: zrep.get(k) for k in ("fixed", "mae_before", "mae_after", "order_after")} if zrep else None}
+           "zorder": {k: zrep.get(k) for k in ("fixed", "mae_before", "mae_after", "order_after")} if zrep else None,
+           "extra": extra_stats(R)}
     jwrite(out, rec)
-    log(f"  검사(Z-Image): 빠짐 {m['missing_ratio']:.2%} 어긋남 {m['mismatch_ratio']:.2%} 진짜 중복 {len(dup)} MAE {m['assembled_mae']}")
+    log(f"  검사(Z-Image): 빠짐 {m['missing_ratio']:.2%} 어긋남 {m['mismatch_ratio']:.2%} 진짜 중복 {len(dup)} MAE {m['assembled_mae']}"
+        + (f", 추가 생성 {len(rec['extra'])}개 {sum(v['px'] for v in rec['extra'].values())}px" if rec["extra"] else ""))
     return rec
 
 
@@ -614,8 +666,8 @@ def st_gpt(R):
     if not (R / "context.png").exists():
         to_square_white(src).save(R / "context.png")
     load_gpt_key()
-    names = [p["name"] for p in pick["parts"]]
-    todo = [p for p in pick["parts"] if not (R / "parts" / f"{p['name']}.png").exists()]
+    names = [p["name"] for p in pick["parts"] if not p.get("extra")]
+    todo = [p for p in pick["parts"] if not p.get("extra") and not (R / "parts" / f"{p['name']}.png").exists()]
 
     def one(p):
         return p["name"], gpt_call(R, p["name"], part_prompt(p, names), part_input(R, p, src), "r0")
@@ -626,12 +678,36 @@ def st_gpt(R):
     if bad:
         raise RuntimeError(f"GPT 실패 파츠 {bad}")
     log(f"  GPT 파츠 {len(todo)}개")
+    if any(p.get("extra") and not (R / "parts" / f"{p['name']}.png").exists() for p in pick["parts"]):   # 추가 파츠는 로컬 Z-Image
+        r = subprocess.run([IMG_PY, str(PIPE / "zfill.py"), str(R), "--extras-only"], cwd=str(PIPE), capture_output=True, text=True,
+                           encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+        (R / "extra_log.txt").write_text((r.stdout or "") + "\n[stderr]\n" + (r.stderr or ""), encoding="utf-8")
+        if r.returncode:
+            log(f"  추가 파츠 그리기 실패(빼고 계속): {(r.stderr or '')[-300:]}")
 
 
 # ───────────────────────── 5. check ─────────────────────────
-def parts_list(R):
+def parts_list(R, extras=True):
     pick = jread(R / "pick.json")
-    return [p for p in pick["parts"] if (R / "parts" / f"{p['name']}.png").exists()]
+    return [p for p in pick["parts"] if (R / "parts" / f"{p['name']}.png").exists() and (extras or not p.get("extra"))]
+
+
+def extra_stats(R):
+    """추가 생성 파츠 수치(빠짐·중복·MAE 에선 뺌): 픽셀 수, 쉬는 자세에서 앞 파츠에 안 가려져 보이는 픽셀, 원화 실루엣 밖 픽셀."""
+    allp = parts_list(R)
+    out = {}
+    src = load_rgba(R / "source.png")
+    sa = cv2.dilate((src[..., 3] > 128).astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
+    for i, p in enumerate(allp):
+        if not p.get("extra"):
+            continue
+        a = load_rgba(R / "parts" / f"{p['name']}.png")[..., 3] > 128
+        front = np.zeros(a.shape, bool)
+        for q in allp[i + 1:]:
+            front |= load_rgba(R / "parts" / f"{q['name']}.png")[..., 3] > 128
+        out[p["name"]] = {"px": int(a.sum()), "visible_at_rest_px": int((a & ~front).sum()), "outside_source_px": int((a & ~sa).sum()),
+                          "ref": p.get("ref"), "flip": p.get("flip"), "why": p.get("why", "")}
+    return out
 
 
 def assemble(R, parts):
@@ -773,15 +849,15 @@ def st_check(R, max_rounds=3):
     src = load_rgba(R / "source.png")
     load_gpt_key()
     for rnd in range(max_rounds + 1):
-        parts = parts_list(R)
+        parts = parts_list(R, extras=False)
         m = metrics(R, parts)
-        make_sheet(R, parts, R / "parts_assembled.jpg")
+        make_sheet(R, parts_list(R), R / "parts_assembled.jpg")
         if rnd == max_rounds:
             dropped = drop_contained_dups(R, m, rnd)
             if dropped:
-                parts = parts_list(R)
+                parts = parts_list(R, extras=False)
                 m = metrics(R, parts)
-                make_sheet(R, parts, R / "parts_assembled.jpg")
+                make_sheet(R, parts_list(R), R / "parts_assembled.jpg")
             hist.append({"round": rnd, "metrics": m, "review": f"마지막 수치만, 중복으로 뺀 파츠 {dropped}"})
             break
         pr = REVIEW_PROMPT.format(sheet=(R / "parts_assembled.jpg").resolve(), view=(R / "check_view.jpg").resolve(),
@@ -841,27 +917,28 @@ def st_check(R, max_rounds=3):
         with ThreadPoolExecutor(6) as pool:
             rs = list(pool.map(lambda j: (j[0], gpt_call(R, j[0], j[1], j[2], f"r{rnd + 1}")), jobs))
         log(f"  다시 받은 파츠 {[(n, r.get('ok')) for n, r in rs]}")
-    parts = parts_list(R)
+    parts = parts_list(R, extras=False)
     final = metrics(R, parts)
     dropped = drop_contained_dups(R, final, "end")
     if dropped:
         log(f"  고쳐도 남은 통째 중복 → 작은 파츠 뺌 {dropped}")
-        parts = parts_list(R)
+        parts = parts_list(R, extras=False)
         final = metrics(R, parts)
     # 11-30 사용자 "레이어 순서가 원화랑 일치하지 않는 부분": 겹친 곳에서 원화와 맞는 파츠를 앞으로 (zorder.py, 끄기 QWEN_ZORDER=0)
     zrep = None
     try:
         import zorder
         if zorder.apply_pick(R, log=lambda *a: log("  " + " ".join(str(x) for x in a))):
-            parts = parts_list(R)
+            parts = parts_list(R, extras=False)
             final = metrics(R, parts)
         zrep = jread(R / "zorder.json")
     except Exception as e:
         log("  앞뒤 순서 맞추기 실패(건너뜀):", repr(e)[:200])
-    make_sheet(R, parts, R / "parts_assembled.jpg")
+    make_sheet(R, parts_list(R), R / "parts_assembled.jpg")
     dup, miss = hard_issues(final)
     rec = {"rounds": hist, "final": final, "dup_dropped": dropped, "hard_left": {"dup": dup, "missing": miss},
-           "zorder": {k: zrep.get(k) for k in ("fixed", "mae_before", "mae_after", "order_after")} if zrep else None}
+           "zorder": {k: zrep.get(k) for k in ("fixed", "mae_before", "mae_after", "order_after")} if zrep else None,
+           "extra": extra_stats(R)}
     jwrite(out, rec)
     return rec
 
@@ -878,7 +955,7 @@ def make_sheet(R, parts, path):
     src = Image.open(R / "source.png").convert("RGBA")
     W, H = src.size
     ims = [Image.open(R / "parts" / f"{p['name']}.png").convert("RGBA") for p in parts]
-    ass = Image.fromarray(assemble(R, parts))
+    ass = Image.fromarray(assemble(R, [p for p in parts if not p.get("extra")]))
     cols = min(6, max(3, len(ims)))
     cw = 300
     ch = int(cw * H / W)
@@ -889,16 +966,20 @@ def make_sheet(R, parts, path):
     d = ImageDraw.Draw(sheet)
     for i, (p, im) in enumerate(zip(parts, ims)):
         x, y = 12 + (i % cols) * (cw + 12), 10 + (i // cols) * (ch + 46)
-        lab = f"{i + 1}. {p['ko']}"
+        lab = f"{i + 1}. {p['ko']}" + (" (추가 생성)" if p.get("extra") else "")
         f22 = font(22)
         while d.textlength(lab, font=f22) > cw and len(lab) > 4:
             lab = lab[:-2] + "…"
-        d.text((x, y), lab, fill=(240, 240, 240), font=f22)
+        d.text((x, y), lab, fill=(255, 190, 80) if p.get("extra") else (240, 240, 240), font=f22)
         sheet.paste(on_grey(im, (cw, ch)), (x, y + 34))
+        if p.get("extra"):   # 원화에 없던 파츠: 주황 테두리
+            d.rectangle((x - 3, y + 31, x + cw + 2, y + 34 + ch + 2), outline=(255, 160, 40), width=3)
     y = rows * (ch + 46) + 16
     d.text((12, y), "원화", fill=(240, 240, 240), font=font(24))
     sheet.paste(on_grey(src, (big, bh)), (12, y + 36))
-    d.text((12 + big + 24, y), f"보정 파츠 {len(parts)}개 조립 (실루엣 레이어 없음)", fill=(240, 240, 240), font=font(24))
+    nx = sum(1 for p in parts if p.get("extra"))
+    d.text((12 + big + 24, y), f"보정 파츠 {len(parts) - nx}개 조립 (실루엣 레이어 없음)" + (f", 추가 생성 {nx}개 제외" if nx else ""),
+           fill=(240, 240, 240), font=font(24))
     sheet.paste(on_grey(ass, (big, bh)), (12 + big + 24, y + 36))
     sheet.save(path, quality=88)
 

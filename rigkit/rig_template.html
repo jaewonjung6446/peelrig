@@ -134,7 +134,8 @@ function meshW(p) {
     // props ("prop" parts, e.g. a staff) stay rigid and do not drag others; with S.limbOwn limbs attach only to the ancestor bone part (the body)
     // (prevents a hand resting at the waist from staying behind and stretching when the arm is raised)
     if (p.prop) return M.v.map(() => [[p.bone, 1]]);
-    const propN = new Set(S.parts.filter(q => q.prop).map(q => q.name));
+    // generated extra parts (hidden at rest, e.g. the far arm) do not pull visible parts either (same as props)
+    const propN = new Set(S.parts.filter(q => q.prop || q.extra).map(q => q.name));
     const ownL = S.limbOwn && limbP && limbP.has(p.name);   // limbs do not attach to swinging attachments (physics bones: skirt, bells, collar) or to other limbs
     const physB = new Set(((S.human && S.human.physics) || []).map(x => x.bone));
     // only the area around the limb root joint (shoulder, hip; 0.6x the first segment length) sticks to the body; hand and foot follow their own chain
@@ -348,6 +349,12 @@ function tintFlush(st) {   // colour multiply (light) + flash (dark colour = Spi
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = st[3]; ctx.drawImage(A.canvas, 0, 0); ctx.restore();
 }
 let W = {};
+let NOFADE = false;   // measuring gaps: ignore slot alpha (fades)
+// whole-body fade (12-03): when every part has the same slot alpha (a death fade-out keyed on "*"), draw the parts opaque and fade the
+// finished picture, so overlapping parts do not show through each other. Spine runtimes do the same with the skeleton colour.
+function groupAlpha(tt, ps) { let a0 = null;
+  for (const p of ps) { const st = slotAt(p.name, tt), a = st ? st[3] : 1; if (a0 === null) a0 = a; else if (Math.abs(a - a0) > 1e-3) return 1; }
+  return a0 === null ? 1 : a0; }
 function solve(tt) {
   W = {}; const go = bn => { if (W[bn]) return W[bn]; const b = S.bones[bn]; const P = b.parent ? go(b.parent) : I;
     const p = sample(bn, tt), c = Math.cos(p.r * Math.PI / 180), s = Math.sin(p.r * Math.PI / 180);
@@ -366,8 +373,11 @@ function draw() {
   solve(t); const dp = devicePixelRatio || 1, V = VM();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   ctx.setTransform(...V); ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 1 / view.s; ctx.strokeRect(0, 0, D.size[0], D.size[1]);
-  for (const p of partsAt(t)) { const im = IM[p.name]; if (!im || !im.complete) continue;
-    const wt = useMesh ? meshW(p) : null, st = slotAt(p.name, t);
+  const PS = partsAt(t), GA = NOFADE ? 1 : groupAlpha(t, PS);
+  if (GA <= 0.001 && !showBones && mode !== 'rig') { drawTL(); return; }
+  for (const p of PS) { const im = IM[p.name]; if (!im || !im.complete) continue;
+    const wt = useMesh ? meshW(p) : null, st0 = slotAt(p.name, t);
+    const st = st0 && (NOFADE || GA < 0.999) ? [st0[0], st0[1], st0[2], NOFADE ? 1 : Math.min(1, st0[3] / Math.max(GA, 1e-6)), st0[4], st0[5], st0[6]] : st0;
     const plain = !st || (st[0] >= 0.999 && st[1] >= 0.999 && st[2] >= 0.999 && st[3] >= 0.999 && Math.max(st[4], st[5], st[6]) <= 0.001);
     if (st && st[3] <= 0.001) continue;
     const tc = plain ? ctx : tintLayer();
@@ -375,6 +385,8 @@ function draw() {
     if (!plain) tintFlush(st);
     ctx.setTransform(...mul(V, W[p.bone])); drawShadows(p, V);
     if (sel && sel.part === p.name) { ctx.strokeStyle = '#ff5fa2'; ctx.lineWidth = 2 / view.s; ctx.strokeRect(p.x, p.y, p.w, p.h); } }
+  if (GA < 0.999) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = `rgba(0,0,0,${GA})`; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); }
   if (showBones || mode === 'rig') {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     for (const b of Object.values(S.bones)) { const m = mul(V, W[b.name]); const [x, y] = ap(m, b.px, b.py);

@@ -107,12 +107,13 @@ def prep(Rq, out):
     src = np.array(Image.open(out / "source.png").convert("RGBA"))
     H, W = src.shape[:2]
     split_on = os.environ.get("QWEN_RIG_SPLIT", "1") != "0"
-    meta, pieces = [], []
+    meta, pieces, flags = [], [], {}
     for p in qwen_parts(Rq):
         im = np.array(Image.open(Rq / "parts" / f"{p['name']}.png").convert("RGBA"))
         if im.shape[:2] != (H, W):
             im = np.array(Image.fromarray(im).resize((W, H), Image.LANCZOS))
-        sub = islands(im[..., 3]) if (split_on and SPLIT_RE.search(p["name"].lower())) else None
+        sub = islands(im[..., 3]) if (split_on and SPLIT_RE.search(p["name"].lower()) and not p.get("extra")) else None
+        flags[p["name"]] = {k: p[k] for k in ("rigid", "extra") if k in p}
         if sub:
             log(f"  {p['name']}: 떨어진 섬 {len(sub)}개 → 따로 움직이게 나눔")
             base = re.sub(r"s$", "", p["name"]) if p["name"].endswith(("legs", "arms", "bells", "eyes")) else p["name"]
@@ -120,17 +121,30 @@ def prep(Rq, out):
                 q = im.copy()
                 q[..., 3] = np.where(mk, q[..., 3], 0)
                 pieces.append((f"{base}_{j + 1}", f"{p.get('ko') or ''} {j + 1}(왼쪽부터)", q))
+                flags[f"{base}_{j + 1}"] = flags[p["name"]]
         else:
             pieces.append((p["name"], p.get("ko") or "", im))
     # 11-30 사용자 "레이어 순서가 원화랑 일치하지 않는 부분": 겹친 곳에서 원화와 맞는 파츠를 앞으로 → order·슬롯 순서
     # (zorder.py, 섬 나눈 뒤 조각까지, 애니 중 앞뒤 바꾸기는 안 건드림, 끄기 QWEN_ZORDER=0)
     try:
         import zorder
-        if zorder.enabled() and len(pieces) > 1:
-            zo, zrep = zorder.solve(src, [q for _, _, q in pieces], [n for n, _, _ in pieces])
+        # 12-03: generated extra parts (not in the source) keep the z Claude gave them, right after the same neighbour
+        real = [k for k, (n, _, _) in enumerate(pieces) if not flags.get(n, {}).get("extra")]
+        if zorder.enabled() and len(real) > 1:
+            zo, zrep = zorder.solve(src, [pieces[k][2] for k in real], [pieces[k][0] for k in real])
             jwrite(out / "zorder.json", zrep)
-            if zo != list(range(len(pieces))):
-                pieces = [pieces[k] for k in zo]
+            if zo != list(range(len(real))):
+                tail, prev = {}, None
+                for k, pc in enumerate(pieces):
+                    if k in real:
+                        prev = k
+                    else:
+                        tail.setdefault(prev, []).append(pc)
+                newp = list(tail.get(None, []))
+                for j in zo:
+                    newp.append(pieces[real[j]])
+                    newp += tail.get(real[j], [])
+                pieces = newp
                 log(f"  앞뒤 순서 고침 {[(f['back'], f['front']) for f in zrep['fixed']]} 조립 MAE {zrep['mae_before']}→{zrep['mae_after']}")
     except Exception as e:
         log("  앞뒤 순서 맞추기 실패(건너뜀):", repr(e)[:200])
@@ -142,14 +156,19 @@ def prep(Rq, out):
             continue
         x0, y0, x1, y1 = int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
         Image.fromarray(im[y0:y1, x0:x1]).save(out / "parts" / f"{n}.png")
-        meta.append({"name": n, "ko": ko, "order": order, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0})
-        owner[a > 128] = order
+        fl = flags.get(n, {})
+        meta.append({"name": n, "ko": ko, "order": order, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0,
+                     **({"rigid": True} if fl.get("rigid") else {}),
+                     **({"extra": True, "generated_px": int((a > 8).sum())} if fl.get("extra") else {})})
+        if not fl.get("extra"):   # 원화에 없던 추가 파츠는 원화 주인 지도에 안 넣음
+            owner[a > 128] = order
     owner[src[..., 3] <= 16] = -1
     np.save(out / "owner.npy", owner)
     jwrite(out / "layout.json", meta)
     union = np.zeros((H, W), bool)
-    for _, _, im in pieces:
-        union |= im[..., 3] > 128
+    for n, _, im in pieces:
+        if not flags.get(n, {}).get("extra"):
+            union |= im[..., 3] > 128
     ys, xs = np.nonzero(union)
     yb = ys.max()
     low = ys >= yb - 0.03 * (yb - ys.min())
@@ -178,7 +197,8 @@ def parts_sheet(out, meta):
         bg.thumbnail((tw, th))
         x, y = 8 + (i % cols) * (tw + 8), 8 + (i // cols) * (th + 34)
         sh.paste(bg.convert("RGB"), (x, y + 30))
-        d.text((x, y + 4), m["name"], fill=(240, 240, 240), font=font(18))
+        d.text((x, y + 4), m["name"] + (" (extra)" if m.get("extra") else ""),
+               fill=(255, 190, 80) if m.get("extra") else (240, 240, 240), font=font(18))
     sh.save(out / "parts_sheet.png")
 
 
@@ -191,6 +211,89 @@ def rig(out):
         log("  " + ln)
     if r.returncode or not (out / "rig_project.json").exists():
         raise SystemExit(f"뼈 심기 실패: {(r.stderr or '')[-800:]}")
+    S = jread(out / "rig_project.json")
+    if mark_props(out, S):
+        jwrite(out / "rig_project.json", S)
+
+
+# ───────────────────────── rigid props (12-03) ─────────────────────────
+# 12-03 사용자 "애니메이션이 처참": 렌치(딱딱한 금속 지팡이)가 밧줄처럼 휨. 원인 두 가지 —
+#  1) spine_parts.ensure_chains 가 길쭉한 파츠를 모양만 보고 가닥(머리카락·천)으로 여겨 사슬 뼈 3마디를 달았고,
+#  2) 늘어나는 메시 마당(kappa)이 렌치 정점을 겹친 몸·망토 뼈에 0.17씩 묶어 아랫부분이 몸을 따라감(페이지 meshW 실측).
+# 그래서 딱딱한 물건(무기·도구·지팡이·방패·든 물건)은 "prop": true → 한 뼈 100%(메시 마당에서 빠짐, rig_template·mesh_skin 의
+# 기존 prop 길), 사슬 마디는 지움, 쥔 손 뼈의 자식. 판정은 pick.json 의 "rigid"(클로드), 없던 예전 run 은 클로드에 한 번 물어 rig/props.json.
+RIGID_ASK = """You are a Spine 2D rigger. Look at the cut parts with the Read tool: {sheet} (source: {src}).
+Parts: {parts}
+Which parts are separate HARD OBJECTS that must never bend like rubber or cloth: weapons, tools, staffs, wands, shields, books,
+lanterns, cups and other held or carried props? Parts of the body itself are NOT rigid even when they are metal or robotic
+(head, helmet-head, face, eyes, torso, limbs), and neither are hair, cloth, capes, skirts, tails, ribbons, straps or bags.
+Answer with one ```json block: {{"rigid": ["part_name", ...], "why": "short"}}"""
+
+
+def props_on():
+    return os.environ.get("QWEN_RIGID_PROPS", "1").strip().lower() not in ("0", "false", "off", "no")
+
+
+def rigid_names(out, S, log=log):
+    """딱딱한 파츠 이름 집합: layout.json(prep 이 pick.json 의 rigid 를 옮김) → 없으면 rig/props.json → 없으면 클로드에 한 번."""
+    lay = jread(out / "layout.json", []) or []
+    pick = jread(out / "pick.json", {}) or {}
+    if any("rigid" in p for p in pick.get("parts", [])):
+        return {m["name"] for m in lay if m.get("rigid")}
+    cache = jread(out / "props.json")
+    names = [p["name"] for p in S["parts"]]
+    if cache is not None and set(cache.get("parts", [])) == set(names):
+        return set(cache.get("rigid", [])) & set(names)
+    try:
+        sys.path.insert(0, str(ROOT))
+        import spine_auto
+        sheet = out / "parts_sheet.png"
+        ans = spine_auto.ask(RIGID_ASK.format(sheet=sheet, src=out / "source.png", parts=", ".join(names)), settings.CLAUDE_MODEL, out, "rigid")
+        rig_ = [n for n in (ans.get("rigid") or []) if n in names]
+    except BaseException as e:   # 묻기 실패면 소품 표시 없이 (예전과 같음)
+        log("딱딱한 파츠 묻기 실패(표시 없이):", repr(e)[:200])
+        return set()
+    jwrite(out / "props.json", {"parts": names, "rigid": rig_, "why": ans.get("why", "")})
+    log(f"딱딱한 파츠(클로드): {rig_} — {ans.get('why', '')}")
+    return set(rig_)
+
+
+def mark_props(out, S, log=log):
+    """딱딱한 파츠를 S 에 "prop": true 로, 그 파츠의 사슬 마디(그림 없는 링크 뼈)는 지움. 바뀌었으면 True."""
+    if not props_on():
+        return False
+    import mesh_skin
+    # 얼굴 부품(눈·입·눈썹)은 소품에서 뺌: 깜빡임이 세로 크기(sy)라 '소품은 고르게 크기' 규칙과 부딪힘 (12-03 lantern_bot 의 eye)
+    rig_ = {n for n in rigid_names(out, S, log) if not mesh_skin.is_face(n)}
+    B = S["bones"]
+    changed, gone = False, []
+    carried = {p["bone"] for p in S["parts"]}
+    for p in S["parts"]:
+        if p.get("prop") and p["name"] not in rig_:   # 예전 표시를 지움 (다시 돌릴 때)
+            p.pop("prop"); changed = True
+        if p["name"] not in rig_:
+            continue
+        if not p.get("prop"):
+            p["prop"] = True; changed = True
+        links = [n for n, b in B.items() if b.get("chain") == p["name"] and n not in carried and not b.get("limb")]
+        for n in links:
+            par = B[n].get("parent")
+            while par in links:
+                par = B[par].get("parent")
+            for c in B.values():
+                if c.get("parent") == n:
+                    c["parent"] = par
+            B.pop(n, None); gone.append(n); changed = True
+    H = S.get("human") or {}
+    if gone and H:
+        H["physics"] = [ph for ph in H.get("physics", []) if ph["bone"] in B]
+    for A in (S.get("anims") or {}).values():
+        for n in gone:
+            A.get("bones", {}).pop(n, None)
+            (A.get("src") or {}).pop(n, None)
+    if changed:
+        log(f"딱딱한 소품: {sorted(rig_)} (한 뼈·안 휨)" + (f", 지운 사슬 마디 {gone}" if gone else ""))
+    return changed
 
 
 # ───────────────────────── skeleton (setup pose, before any animation) ─────────────────────────
@@ -230,6 +333,12 @@ def anim(out):
     S = spine_auto.base_project(out)
     S["anims"] = {}
     S["limbNoPull"] = os.environ.get("QWEN_RIG_LIMB_PULL", "0") == "0"   # 땅 고정 다리가 머리·몸 메시를 구기지 않게 (mesh_skin·rig_template)
+    if mark_props(out, S):   # 12-03: 승인 뒤 애니만 다시 만드는 예전 run 도 딱딱한 소품 표시 (사슬 마디를 지웠으면 셋업 JSON 도 다시)
+        jwrite(out / "rig_project.json", S)
+        try:
+            skeleton(out)
+        except Exception as e:
+            log("skeleton 다시 쓰기 실패(건너뜀):", repr(e)[:200])
     # 11-30 사용자 "리깅은 자연스러운데 애니메이팅이 부자연스러워. 먼저 어떤 애니를 할지 정하고 승인받으면 진행":
     # 승인된 계획(anim_plan_ok.json)이 없으면 제안(anim_plan.json)만 쓰고 멈춘다(종료 코드 3). 끄기 QWEN_ANIM_GATE=0.
     ok = jread(out / "anim_plan_ok.json")
@@ -251,6 +360,10 @@ def anim(out):
         todo = [dict(spine_auto.GAME_ANIMS[0])]
     req = (f"{rd.get('creature_ko', '')}\n애니 {len(todo)}개를 만들어 줘: "
            + "; ".join(f"{t['name']}({t['desc']})" for t in todo))
+    ex = [m for m in (jread(out / "layout.json", []) or []) if m.get("extra")]
+    if ex:   # 12-03: 원화에 없던 추가 생성 파츠 — 쉬는 자세에선 거의 가려져 있고, 애니에서 쓰라고 만든 것
+        req += ("\n추가 생성 파츠(원화에 안 보이던 부위, 쉬는 자세에선 앞 파츠 뒤에 가려짐): " + ", ".join(m["name"] for m in ex)
+                + ". 필요한 애니에서 움직여 보이게 써라(예: 걷기에서 반대쪽 팔 흔들기). 안 쓰는 애니에서는 쉬는 자세 그대로 둔다.")
     ed = spine_auto.anim_edit(out, S, req, {"anims": todo, "new_cut": False})
     new, done = spine_auto.apply(S, ed)
     if human_rig.anim_on() and S.get("human"):
@@ -262,6 +375,124 @@ def anim(out):
     return S
 
 
+ISLAND_FRAC = float(os.environ.get("QWEN_RIG_HIDDEN_ISLAND", "0.05"))
+
+
+def drop_hidden_islands(out):
+    """파츠의 작은 떨어진 섬 정리 (12-03 wrench_wanderer: 팔을 들면 허공에 작은 파란 조각이 뜸).
+    섬 = 그 파츠에서 가장 큰 덩어리의 ISLAND_FRAC 보다 작은 떨어진 덩어리.
+      - 쉬는 자세에서 80% 넘게 다른 파츠에 가려진 섬(큐웬 부스러기) → 지움.
+      - 보이는 섬인데 제 큰 덩어리에서 3px 넘게 떨어져 있고 다른 파츠 큰 덩어리에 3px 안으로 붙어 있으면 → 그 파츠로 옮김
+        (원화 픽셀이 큐웬 레이어에 없어 '가장 가까운 파츠'로 간 몫이 몸통에 붙은 소매 조각 등. 팔이 움직이면 몸통에 남아 떴음).
+    쉬는 자세 모습은 그대로. seam_base/ 가 있으면 거기(틈 메우기 원본)를, 없으면 parts/ 를 고침. 끄기 QWEN_RIG_HIDDEN_ISLAND=0."""
+    if ISLAND_FRAC <= 0 or not (out / "owner.npy").exists():
+        return
+    owner = np.load(out / "owner.npy")
+    H, W = owner.shape
+    base = out / "seam_base"
+    pdir = base / "parts" if (base / "parts").exists() else out / "parts"
+    if pdir.parent == base:   # 파츠를 새로 잘라 seam_base 가 낡았으면(seam_fill 이 parts/ 에서 새로 만듦) parts/ 를 고침
+        import hashlib
+        md = jread(base / "out_md5.json", {}) or {}
+        for q in (out / "parts").glob("*.png"):
+            h = hashlib.md5(q.read_bytes()).hexdigest()
+            b = base / "parts" / q.name
+            if h != md.get(q.name) and not (b.exists() and h == hashlib.md5(b.read_bytes()).hexdigest()):
+                pdir = out / "parts"
+                break
+    in_base = pdir.parent == base
+    lay = jread(out / "layout.json", []) or []
+    xywh = jread(base / "parts_xywh.json", {}) if in_base else {}
+    P = [m for m in lay if (pdir / f"{m['name']}.png").exists() and not m.get("extra") and m.get("kind") != "shadow"]
+    geo = {m["name"]: list(xywh.get(m["name"]) or [m["x"], m["y"], m["w"], m["h"]]) for m in P}
+    img = {m["name"]: np.array(Image.open(pdir / f"{m['name']}.png").convert("RGBA")) for m in P}
+    order = {m["name"]: m["order"] for m in P}
+
+    def canvas(n, mask):
+        c = np.zeros((H, W), np.uint8)
+        x0, y0 = geo[n][:2]
+        h, w = mask.shape
+        xa, ya, xb, yb = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+        if xb > xa and yb > ya:
+            c[ya:yb, xa:xb] = mask[ya - y0:yb - y0, xa - x0:xb - x0]
+        return c
+    comps, dmain = {}, {}
+    for n, im in img.items():
+        k, lab, st, _ = cv2.connectedComponentsWithStats((im[..., 3] > 40).astype(np.uint8), 8)
+        if k <= 1:
+            continue
+        top = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+        comps[n] = (k, lab, st, top)
+        dmain[n] = cv2.distanceTransform(1 - canvas(n, (lab == top).astype(np.uint8)), cv2.DIST_L2, 5)
+    gone, moved, changed = {}, [], set()
+    for n, (k, lab, st, top) in comps.items():
+        big = st[top, cv2.CC_STAT_AREA]
+        x0, y0 = geo[n][:2]
+        for i in range(1, k):
+            if i == top or st[i, cv2.CC_STAT_AREA] >= ISLAND_FRAC * big:
+                continue
+            ys, xs = np.nonzero(lab == i)
+            X, Y = xs + x0, ys + y0
+            ok = (X >= 0) & (Y >= 0) & (X < W) & (Y < H)
+            if not ok.any():
+                continue
+            vis = int((owner[Y[ok], X[ok]] == order[n]).sum())
+            if vis <= 0.2 * len(xs):
+                img[n][ys, xs] = 0
+                gone[n] = gone.get(n, 0) + len(xs); changed.add(n)
+                continue
+            d_own = float(dmain[n][Y[ok], X[ok]].min())
+            if d_own <= 3:
+                continue
+            best = min(((float(dmain[q][Y[ok], X[ok]].min()), q) for q in dmain if q != n), default=(1e9, None))
+            if best[1] is None or best[0] > 3 or best[0] >= d_own:
+                continue
+            q = best[1]
+            px = img[n][ys, xs].copy()
+            img[n][ys, xs] = 0
+            gx0, gy0, gw, gh = geo[q]
+            nx0, ny0 = min(gx0, int(X.min())), min(gy0, int(Y.min()))
+            nx1, ny1 = max(gx0 + gw, int(X.max()) + 1), max(gy0 + gh, int(Y.max()) + 1)
+            if (nx0, ny0, nx1 - nx0, ny1 - ny0) != (gx0, gy0, gw, gh):
+                bigim = np.zeros((ny1 - ny0, nx1 - nx0, 4), np.uint8)
+                bigim[gy0 - ny0:gy0 - ny0 + gh, gx0 - nx0:gx0 - nx0 + gw] = img[q]
+                img[q] = bigim
+                geo[q] = [nx0, ny0, nx1 - nx0, ny1 - ny0]
+            tx, ty = X - geo[q][0], Y - geo[q][1]
+            put = img[q][ty, tx, 3] < px[:, 3]
+            img[q][ty[put], tx[put]] = px[put]
+            owner[Y[ok], X[ok]] = np.where(owner[Y[ok], X[ok]] == order[n], order[q], owner[Y[ok], X[ok]])
+            moved.append((f"{n}→{q}", len(xs))); changed.update([n, q])
+    if not changed:
+        return
+    for n in changed:
+        Image.fromarray(img[n]).save(pdir / f"{n}.png")
+    np.save(out / "owner.npy", owner)
+    if in_base:   # 틈 메우기 원본 자리
+        xy = jread(base / "parts_xywh.json", {}) or {}
+        xy.update({n: geo[n] for n in changed})
+        jwrite(base / "parts_xywh.json", xy)
+        bl = jread(base / "layout.json", []) or []
+        for m in bl:
+            if m["name"] in changed:
+                m["x"], m["y"], m["w"], m["h"] = geo[m["name"]]
+        jwrite(base / "layout.json", bl)
+    else:
+        for m in lay:
+            if m["name"] in changed:
+                m["x"], m["y"], m["w"], m["h"] = geo[m["name"]]
+        jwrite(out / "layout.json", lay)
+        S = jread(out / "rig_project.json")
+        for p in S["parts"]:
+            if p["name"] in changed:
+                p["x"], p["y"], p["w"], p["h"] = geo[p["name"]]
+        jwrite(out / "rig_project.json", S)
+    mv = {}
+    for k_, v in moved:
+        c_, px_ = mv.get(k_, (0, 0)); mv[k_] = (c_ + 1, px_ + v)
+    log("작은 섬 정리: " + ", ".join([f"{k} 숨은 섬 {v}px 지움" for k, v in gone.items()] + [f"{k} {c}개 {v}px 옮김" for k, (c, v) in mv.items()]))
+
+
 def seam(out):
     """틈만큼 파츠 늘리기(seam_fill, 늘 seam_base 원본에서) → rig.html."""
     sys.path.insert(0, str(ROOT))
@@ -269,6 +500,10 @@ def seam(out):
     if "limbNoPull" not in S or os.environ.get("QWEN_RIG_LIMB_PULL"):
         S["limbNoPull"] = os.environ.get("QWEN_RIG_LIMB_PULL", "0") == "0"
         jwrite(out / "rig_project.json", S)
+    try:
+        drop_hidden_islands(out)
+    except Exception as e:
+        log("숨은 부스러기 지우기 실패(건너뜀):", repr(e)[:200])
     try:
         import seam_fill
         seam_fill.main(out, log=log)
@@ -296,10 +531,12 @@ class Cap:
     def dur(self, an):
         return float(self.p.ev(f"(S.cur={json.dumps(an)}, t=0, anim().dur)"))
 
-    def frame(self, an, t, hide_props=False):
-        if hide_props:   # 11-30 anim2: 틈 재기는 소품(봉 등 "prop" 파츠) 빼고 (몸과 봉 사이 좁은 빈 곳을 틈으로 세지 않게)
-            u = self.p.ev(f"(() => {{ const k = S.parts; S.parts = k.filter(p => !p.prop); S.cur={json.dumps(an)}; t={t}; draw(); "
-                          f"const u = cv.toDataURL('image/png'); S.parts = k; return u; }})()")
+    def frame(self, an, t, hide_props=False, measure=False):
+        if hide_props or measure:   # 11-30 anim2: 틈 재기는 소품(봉 등 "prop" 파츠) 빼고 (몸과 봉 사이 좁은 빈 곳을 틈으로 세지 않게)
+            # 12-03: 잴 때는 슬롯 알파(쓰러짐 끝 페이드)도 무시 — 반투명 프레임의 겹침이 틈으로 세어져 death 33.6‰ 의 대부분이었음
+            u = self.p.ev(f"(() => {{ const k = S.parts; if ({'true' if hide_props else 'false'}) S.parts = k.filter(p => !p.prop); "
+                          f"NOFADE = true; S.cur={json.dumps(an)}; t={t}; draw(); "
+                          f"const u = cv.toDataURL('image/png'); S.parts = k; NOFADE = false; return u; }})()")
             return np.array(Image.open(io.BytesIO(base64.b64decode(u.split(",")[1]))).convert("RGBA"))
         u = self.p.ev(f"(S.cur={json.dumps(an)}, t={t}, draw(), cv.toDataURL('image/png'))")
         return np.array(Image.open(io.BytesIO(base64.b64decode(u.split(",")[1]))).convert("RGBA"))
@@ -344,7 +581,7 @@ def render(out):
     names = cap.names()
     S = jread(out / "rig_project.json")
     props = any(p.get("prop") for p in S.get("parts", []))   # 11-30 anim2: 소품 있으면 틈은 소품 빼고 잼 (없으면 예전과 같음)
-    rest = cap.frame(names[0], 0, props) if names else None
+    rest = cap.frame(names[0], 0, props, measure=True) if names else None
     stats = {}
     rd = jread(out / "read.json", {})
     ko = {a["name"]: a.get("ko", "") for a in rd.get("anims") or []}
@@ -358,7 +595,8 @@ def render(out):
         n = max(2, int(round(dur * FPS)))
         S0 = S["anims"].get(an) or {}
         frames = [cap.frame(an, i / FPS) for i in range(n)]
-        meas = [cap.frame(an, i / FPS, True) for i in range(n)] if props else frames
+        fades = any(k.get("a", 1) < 0.999 for ks in (S0.get("slots") or {}).values() for k in ks)
+        meas = [cap.frame(an, i / FPS, props, measure=True) for i in range(n)] if (props or fades) else frames
         st = measure_frames(meas, rest)
         st["dur"] = dur
         stats[an] = st

@@ -484,6 +484,9 @@ HUMAN RIGGER RULES (a professional Spine rigger's conventions; the code checks t
   collar -> chest, skirt panels -> hip, held prop -> hand, a hair/root growing out of a leg -> that leg's bone. Never an unrelated strand.
 - Dangling pieces (hair, leaves, ribbons, skirt panels, collars, bells, tails, sleeves) are moved by Spine PHYSICS constraints, not
   keys: give each at most 3 bones (root + 2 links), pivots on its centerline from the attachment point.
+- RIGID PROPS (parts tagged +rigid: weapons, tools, staffs, shields, lanterns, books): exactly ONE bone, never a chain (a metal
+  staff must not bend). A held prop's pivot is the grip point inside the fist and its parent is that hand's END bone (<arm>_3),
+  so the hand and the prop always move together.
 """
 
 ANIM_RULES = """HUMAN ANIMATOR RULES (this rig has IK and physics like a professional Spine rig; the code enforces them):
@@ -502,6 +505,11 @@ ANIM_RULES = """HUMAN ANIMATOR RULES (this rig has IK and physics like a profess
 - JOINT LIMITS: elbows and knees bend only to the side they bend at rest and never more than ~150 deg; head within ±25 deg of the
   neck, each torso bone within ±30 deg. Arm swings arc AROUND the head (an overhead strike comes down at the side), never across
   the face. If an arm or prop must pass behind/in front of the head or body in a big motion, add a "draw" key for those frames.
+- RIGID PROPS (bones tagged [rigid prop]): the image never bends or squashes (the code keeps sx = sy). A held prop moves WITH the
+  hand: swing the ARM (upper/lower/hand bones) to swing the weapon; key the prop bone itself only to turn it a little in the grip
+  (within ±40 deg). Make the arm reach the pose (raise the arm for an overhead swing) instead of rotating the prop far from the hand.
+  If the plan drops the prop, let it leave the hand only near the end, fall beside the feet (offset away from the body) and lie
+  flat on the ground line - never through the legs or body.
 """
 
 
@@ -619,6 +627,9 @@ def roles(S):
         if ph["bone"] in R:
             b = S["bones"][ph["bone"]]
             R[ph["bone"]] = "physics" if (ph["bone"] in carry and not b.get("chain")) else "physics_link"
+    for p in S.get("parts", []):   # 12-03: 딱딱한 소품(한 뼈, 안 휨)
+        if p.get("prop") and R.get(p["bone"]) == "main" and all(q.get("prop") for q in S["parts"] if q["bone"] == p["bone"]):
+            R[p["bone"]] = "prop"
     for k in H.get("ik", []):
         if k["target"] in R:
             R[k["target"]] = "ik_target" if k["mix"] else "ik_target_off"
@@ -635,7 +646,8 @@ def role_tag(S, n, R=None):
     return {"main": " [main]", "physics": f" [physics root: optional gentle sway keys only, rotation within ±{ROOT_SWAY:.0f} deg]",
             "physics_link": " [physics: do not key]", "ik": " [ik: planted leg, do not key]",
             "ik_target": " [ik target of a planted foot: key x,y only to lift/step]",
-            "ik_target_off": " [unused ik target: ignore]"}.get(r, "")
+            "ik_target_off": " [unused ik target: ignore]",
+            "prop": " [rigid prop: never bends; moves with its parent hand; key only small turns in the grip, no squash]"}.get(r, "")
 
 
 def bend_range(k):
@@ -673,6 +685,14 @@ def post_anim(S, name, run=None, log=print):
         A["src"][bn] = copy.deepcopy(A["bones"][bn])
     if sway:
         notes.append(f"부속 뿌리 살랑임 키 {sway}개 ±{ROOT_SWAY:.0f}도로 자름")
+    squash = 0
+    for bn in [b for b in A["bones"] if R.get(b) == "prop"]:   # 12-03: 딱딱한 소품은 찌그러지지 않게 (sx = sy, 0.8~1.25)
+        for q in A["bones"][bn]:
+            u = min(1.25, max(0.8, (q["sx"] + q["sy"]) / 2))
+            if abs(q["sx"] - u) > 1e-6 or abs(q["sy"] - u) > 1e-6:
+                q["sx"] = q["sy"] = round(u, 4); squash += 1
+    if squash:
+        notes.append(f"소품 찌그러짐 키 {squash}개 고르게")
     # ② 팔꿈치·무릎 굽힘 한계 (FK 로 움직이는 팔다리)
     clamped = 0
     for k in H.get("ik", []):

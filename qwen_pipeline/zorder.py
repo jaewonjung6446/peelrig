@@ -308,6 +308,7 @@ def apply_pick(R, log=print):
         return False
     plan = json.loads((R / "plan.json").read_text(encoding="utf-8")) if (R / "plan.json").exists() else {}
     hidden = {e.get("name") for e in plan.get("extras", []) or []}   # 바꿔 끼울 표정(셋업 투명)은 판정에서 빼고 원래 앞 파츠 뒤에 붙임
+    hidden |= {p["name"] for p in pick["parts"] if p.get("extra")}   # 12-03: 새로 그린 추가 파츠도 (원화에 없어 표가 늘 '뒤'로 나옴)
     allp = list(pick["parts"])
     parts = [p for p in allp if (R / "parts" / f"{p['name']}.png").exists() and p["name"] not in hidden]
     rest = [p for p in allp if p not in parts and p["name"] not in hidden]

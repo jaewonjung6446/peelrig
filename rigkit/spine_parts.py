@@ -272,6 +272,8 @@ Read with the Read tool:
 {extra}
 Parts (back→front; box = x,y,w,h in original px; parts are rigid images, no mesh):
 {parts}
+(+rigid = a hard object such as a weapon, tool or staff: ONE bone, no chain. +generated = an EXTRA part the pipeline drew because the
+source does not show it, e.g. the far arm hidden behind the body: rig it like its visible counterpart, e.g. 3 bones for an arm.)
 Joints the planner chose to articulate: {joints}
 Ground/root point: {root}
 
@@ -362,7 +364,8 @@ def step_rig(plan, a, out, checks=1):
     gp = out / "grid.png"
     s = grid_image(a, gp)
     parts_txt = "\n".join(f"- {m['name']} ({m.get('ko') or ''}) order {m['order']} box {m['x']},{m['y']},{m['w']}x{m['h']}"
-                          + (" +generated" if m.get("generated_px") else "") + (f" | planner hint pivot {m['pivot']}" if m.get("pivot") else "")
+                          + (" +generated" if m.get("generated_px") else "") + (" +rigid" if m.get("rigid") else "")
+                          + (f" | planner hint pivot {m['pivot']}" if m.get("pivot") else "")
                           for m in sorted(meta, key=lambda m: m["order"]))
     base = dict(subject=plan.get("subject") or "2D character", style=plan.get("style") or "2D game art", source=out / "source.png",
                 grid=gp, scale=s, sheet=out / "parts_sheet.png", W=W, H=H, parts=parts_txt, root=[round(v) for v in root],
@@ -430,7 +433,8 @@ def step_rig(plan, a, out, checks=1):
         rig = {"bones": [b for b in bones if b["name"] != "root"], "parts": pmap, "note": ans.get("note", ""), **({"human": info} if info else {})}
         if bad:
             log("  고친 점:", "; ".join(bad))
-        parts = [{"name": m["name"], "ko": m.get("ko") or "", "bone": pmap[m["name"]], "x": m["x"], "y": m["y"], "w": m["w"], "h": m["h"]}
+        parts = [{"name": m["name"], "ko": m.get("ko") or "", "bone": pmap[m["name"]], "x": m["x"], "y": m["y"], "w": m["w"], "h": m["h"],
+                  **({"prop": True} if m.get("rigid") else {}), **({"extra": True} if m.get("extra") else {})}
                  for m in sorted(meta, key=lambda m: m["order"])]
         rig_overlay(a, bones, parts, out, out / "rig_bones.png")
     (out / "rig_bones.json").write_text(json.dumps(rig, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -548,8 +552,8 @@ def ensure_chains(bones, pmap, meta, out, bad, max_links=6):
     made = []
     for m in meta:
         n = m["name"]; bn = pmap.get(n)
-        if not bn or bn == "root" or bn not in B or len(on_bone.get(bn, [])) != 1:
-            continue
+        if not bn or bn == "root" or bn not in B or len(on_bone.get(bn, [])) != 1 or m.get("rigid"):
+            continue   # 12-03: 딱딱한 소품(렌치·칼·지팡이)은 길쭉해도 가닥이 아님 — 사슬을 달면 밧줄처럼 휨
         low = n.lower()
         cur, ch = bn, []
         while True:   # 리거가 만든 사슬: 파츠 없는 외줄 자식

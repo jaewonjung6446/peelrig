@@ -14,7 +14,8 @@ and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animat
 |---|---|---|
 | <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
 
-Note: the Spine 4.2 JSON *with* animations failed to export in this run (videos/GIFs are fine; the setup-pose `skeleton.json` is included). Gap metrics per animation are in `examples/lantern_bot/zimage/anims/render_stats.json`.
+Note: the Spine 4.2 JSON *with* animations failed to export in this lantern_bot run (a missing page element, fixed on 2026-12-03;
+`examples/wrench_wanderer/spine/skeleton_anim.json` is exported with the fix). Gap metrics per animation are in `examples/lantern_bot/zimage/anims/render_stats.json`.
 
 ## Pipeline
 
@@ -103,12 +104,12 @@ More dry runs: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> 
 | read | Claude (`claude -p`) reads the image: caption for Qwen, body description, six animations (idle, move, attack, skill, hit, death) | `read.json` | asks again once, then stops |
 | count | (optional) boundary map at 768 px → piece tree → layer count = big chunks + half of mid chunks + 1 spare, clamped to 4..12 | `bcount/` | stops with a message if `BOUNDARY_MODEL` is missing |
 | qwen | Qwen-Image-Layered 4-bit, 30 steps, 640 px, on one RunPod pod for all queued images; pip and model download once | `qwen/layer_*.png`, `qwen_sheet.jpg` | per-image exit codes; the pod is always deleted, plus an idle guard (20 min) and a pod-side auto stop |
-| pick | Claude picks parts (2..16), names, input layers, z, what to keep / complete; with Z-Image fill it also assigns boundary pieces when two parts share a layer | `pick.json` | checks names / counts, asks again |
-| fill | `QWEN_FILL=zimage` (default): visible pixels copied from the source, hidden gaps inpainted by Z-Image Turbo. `QWEN_FILL=gpt`: OpenAI image edit per part | `parts/*.png`, `zfill.json` | error message with the log |
-| check | missing (source pixel not covered), duplicate (same colour drawn by two parts), mismatch, assembly MAE; z-order fixed where the source clearly shows which part is in front | `check.json` | z-order fix is reverted if MAE gets worse |
+| pick | Claude picks parts (2..16), names, input layers, z, what to keep / complete, which parts are **rigid** (weapons, tools, staffs); with Z-Image fill it also assigns boundary pieces when two parts share a layer. Only when an animation needs a body part the image does not show at all (the far arm hidden behind the body, a hand behind the back, an open mouth, a cape lining) it declares up to 3 **extra parts** (usually none): description, a visible part to copy (optionally mirrored), place, z | `pick.json` | checks names / counts, asks again |
+| fill | `QWEN_FILL=zimage` (default): visible pixels copied from the source, hidden gaps inpainted by Z-Image Turbo. `QWEN_FILL=gpt`: OpenAI image edit per part. Extra parts are always drawn locally: the reference part (mirrored if asked) is fitted into the declared box and redrawn by Z-Image inside its shape (strength 0.65, so colours and line style come from the source), or drawn from scratch when there is no reference | `parts/*.png`, `zfill.json`, `parts/<extra>_extra/` | error message with the log |
+| check | missing (source pixel not covered), duplicate (same colour drawn by two parts), mismatch, assembly MAE; z-order fixed where the source clearly shows which part is in front. Extra parts are left out of these numbers and counted separately (`extra`: size, pixels visible at rest, pixels outside the source) and framed orange in the sheet | `check.json` | z-order fix is reverted if MAE gets worse |
 | sheet | parts sheet + source + assembled | `parts_assembled.jpg` | – |
-| anim | human-style rig (`qwen_rig.py`): parts → Claude bones → 3-bone limbs, foot IK, physics, joint caps, shadows → Spine setup JSON → **animation plan gate** | `rig/` | exit code 3 = waiting for plan approval |
-| render | frames from the rig page (Playwright) → mp4 per animation, `anims3.mp4`, `anim_sheet.jpg`, gap metrics, Spine 4.2 JSON with animations | `*.mp4`, `rig/skeleton_anim.json` | Spine export failure does not drop the videos |
+| anim | human-style rig (`qwen_rig.py`): parts → Claude bones → 3-bone limbs, foot IK, physics, joint caps, shadows; rigid parts get one bone (no chain, no mesh blending, child of the holding hand) → Spine setup JSON → **animation plan gate** | `rig/` | exit code 3 = waiting for plan approval |
+| render | seam fill (parts grown into hidden areas where the mesh actually opens) → frames from the rig page (Playwright) → mp4 per animation, `anims3.mp4`, `anim_sheet.jpg`, gap metrics (fades ignored), Spine 4.2 JSON with animations | `*.mp4`, `rig/skeleton_anim.json` | Spine export failure does not drop the videos |
 | send | optional `SEND_HOOK <file> <caption>` | `sent.txt` | – |
 
 Existing results are skipped, so the same command resumes a stopped run. `--from <stage>` redoes from that stage
@@ -140,6 +141,12 @@ Environment variable > `config.toml` > default. See [`config.example.toml`](conf
 | `QWEN_ZFILL_ISLAND` / `QWEN_ZFILL_ISLAND_RATIO` | `1` / `0.01` | remove loose inpaint islands smaller than this share of the part |
 | `QWEN_KEEP_BG` | `0` | `1` = keep the background as parts (card illustrations) |
 | `QWEN_PAD` | `0.2` | render margin (simple rig) |
+| `QWEN_EXTRA_PARTS` | `1` | `0` = never ask for or draw extra parts (parts not visible in the source) |
+| `QWEN_EXTRA_STRENGTH` | `0.65` | how much Z-Image may redraw the mirrored / copied reference of an extra part (1 = from scratch) |
+| `QWEN_RIGID_PROPS` | `1` | `0` = no rigid props (weapons and tools then bend with the mesh like before) |
+| `SPINE_SEAM_MESH` / `SPINE_SEAM_GROW_MAX` / `SPINE_SEAM_STEP` | `1` / `16` / `2` | seam fill measures gaps on the same stretchy mesh as the rig page (`0` = old rigid estimate); grown pixels stay within this many px of the original outline; measure every n-th frame |
+| `SPINE_MESH_FIELD_BASE` | `1` | joint blending field from the original part shapes, not the seam-grown ones |
+| `SPINE_FLASH_MAX` | `0.45` | strongest hit flash (slot flash) |
 | `PLAYWRIGHT_CHANNEL` | `chrome` | `chromium` to use Playwright's bundled browser |
 | `GPU_LOCK` | temp dir | lock file so only one GPU job runs at a time |
 | `SEND_HOOK` | – | command for `--send` |
@@ -196,7 +203,7 @@ How they differ in the figure:
 
 A second original character, a human this time (anime style, hooded cape, oversized wrench staff), drawn with local Z-Image Turbo
 (1 of 3 candidates, 768x1344) and run once with the default settings (`python spine.py wrench.png --name wrench_wanderer`).
-The run stopped at the animation plan, which is **awaiting approval** (no animation keys, no GIFs yet).
+The animation plan was approved as proposed (`anim_plan_ok.json`) and animated with `python spine.py approve wrench_wanderer`.
 
 | Source | Parts (assembled) | Bones |
 |---|---|---|
@@ -214,10 +221,27 @@ The run stopped at the animation plan, which is **awaiting approval** (no animat
 | Bones | 27 (3-bone arms and legs, foot / hand IK, cape chain) |
 | Time to the animation plan | about 19 min (cloud pod 12 min) |
 | Cost | $0.18 (RunPod 4090) + Claude calls on a subscription |
-| Animations | plan awaiting approval |
+| Animations | 6 from the approved plan; rigid props: `wrench`, `waist_pouch` |
+| Time for the animations | about 13 min (Claude keys 3.5 min, seam fill 5.5 min, render 2.5 min), no cloud cost |
+
+| idle | move | attack | skill | hit | death |
+|---|---|---|---|---|---|
+| <img src="examples/wrench_wanderer/anims/idle.gif" width="120"> | <img src="examples/wrench_wanderer/anims/move.gif" width="120"> | <img src="examples/wrench_wanderer/anims/attack.gif" width="120"> | <img src="examples/wrench_wanderer/anims/skill.gif" width="120"> | <img src="examples/wrench_wanderer/anims/hit.gif" width="120"> | <img src="examples/wrench_wanderer/anims/death.gif" width="120"> |
+
+The first animation of this character (before the 2026-12-03 fixes, left in
+[`anims/before_after.jpg`](examples/wrench_wanderer/anims/before_after.jpg)) bent the metal wrench like a rope, let the hand slip
+off it, showed loose strips of the grown cape, flashed the first hit frame almost white and let the parts show through each other
+during the death fade. Causes and fixes: the wrench got a strand bone chain from its long thin shape and was blended into the body
+and cape by the stretchy-mesh field (now rigid props: one bone, no blending); the seam fill measured gaps with every part moved
+rigidly, not with the mesh the page draws, and grew the cape by 55k px (now measured on the mesh, at most 16 px from the outline);
+small source islands of the sleeve sat in the body part (now moved to the touching part); hit flash 0.8 (now at most 0.45, not on
+frame 0); per-part fade (now the whole body fades). Gap per mille, measured the same way for both (wrench and pouch hidden, slot
+colours off): idle 3.31 → 5.06, move 8.54 → 5.91, attack 5.51 → 7.49, skill 14.55 → 16.42, hit 6.18 → 5.27, death 15.33 → 12.45.
+The keys were made again by Claude from the same plan, so the motions differ too; the numbers are only a rough guide.
 
 Files: [`examples/wrench_wanderer`](examples/wrench_wanderer) (`source.png`, `qwen_sheet.jpg`, `parts/`, `parts_assembled.jpg`,
-`rig_bones.png`, `spine/skeleton.json`, `check.json`, `anim_plan.json`). Part labels in the sheet images are in Korean.
+`rig_bones.png` (bones before the wrench chain was removed), `spine/skeleton.json`, `spine/skeleton_anim.json` + `spine/parts/`
+(Spine 4.2 with animations), `check.json`, `anim_plan.json`, `anim_plan_ok.json`, `anims/`). Part labels in the sheet images are in Korean.
 
 ## Example: `examples/thornback`
 
@@ -244,6 +268,9 @@ back pair mixed), and head and tail stay inside `body`. Details: [`examples/thor
 - `count` needs a boundary model checkpoint that is not distributed here. Without it use a fixed layer count (8) or set
   `layers` per job in `jobs.json`.
 - Animations only rotate / move / scale / fade parts and bend the weighted meshes; no new effect drawings.
+- Extra parts (drawn for body parts the source does not show) follow the reference shape closely (a mirrored fist stays a fist at
+  the default strength) and a part drawn without a reference may not match the intended piece; check `parts_assembled.jpg`.
+- Thin gaps can still open where a cape edge meets a moving leg; seam fill grows parts at most 16 px from their outline.
 - The animation plan must be approved by a person before keys are made (by design).
 - Each image calls Claude about 3–6 times (read, pick, bones + bone check, later animation).
 

@@ -16,7 +16,7 @@
   python seam_fill.py runs/<결과>            → parts/*.png·layout.json·rig_project.json 고침, seam_fill.json·seam_fill.png
   python seam_fill.py runs/<결과> --dry      → 재기만
 """
-import argparse, json, math, shutil, sys, time
+import argparse, json, math, shutil, sys, tempfile, time
 from pathlib import Path
 
 import cv2
@@ -30,6 +30,13 @@ import os
 REST = int(os.environ.get("SPINE_SEAM_REST", "6"))
 PROBE = float(os.environ.get("SPINE_SEAM_PROBE", "12"))
 EDGE_CLEAN = os.environ.get("SPINE_EDGE_CLEAN", "1") != "0"   # 11-19 늘린 곳 색을 외곽선 말고 안쪽 밑색에서 (edge_clean.seam_src)
+# 12-03: gaps are measured on the same stretchy mesh the rig page draws (mesh_skin.MeshPose), not by moving every part rigidly with its
+# bone. The rigid model saw large fake gaps around chain / physics parts (a cape swinging as one piece) and grew a cape by 55k px;
+# those grown pixels then showed as loose strips in the real (mesh) render. Off with SPINE_SEAM_MESH=0 (old rigid measure).
+SEAM_MESH = os.environ.get("SPINE_SEAM_MESH", "1") not in ("0", "false", "off")
+# grown pixels stay within this distance of the part's original outline (a seam gap is thin; far growth only shows up as strips)
+GROW_MAX = float(os.environ.get("SPINE_SEAM_GROW_MAX", "16"))
+STEP = max(1, int(os.environ.get("SPINE_SEAM_STEP", "2")))   # measure every STEP-th frame (the mesh measure is slower than the rigid one)
 
 
 # ───── 리깅 페이지(rig_template.html)와 같은 계산 ─────
@@ -100,22 +107,52 @@ class Rig:
         # 11-30 anim2: 소품(봉 등 "prop": true 파츠)은 몸과 이어진 살이 아니라 틈 재기·늘리기에서 뺌 (표시 없으면 예전과 같음)
         self.parts = [p for p in S["parts"] if (parts_dir / f"{p['name']}.png").exists() and not p.get("prop")]
         self.img = {p["name"]: np.array(Image.open(parts_dir / f"{p['name']}.png").convert("RGBA")) for p in self.parts}
+        self.mesh = None
+        self.maps = None
+        if SEAM_MESH:
+            try:
+                self.mesh = mesh_pose(run, S, parts_dir)
+            except Exception as e:   # 메시를 못 만들면 예전처럼 통째로
+                print("seam_fill: mesh measure off:", repr(e)[:200])
+                self.mesh = None
 
     def frames(self):
         out = []
         for an, A in (self.S.get("anims") or {}).items():
             n = max(2, int(round(A.get("dur", 1) * FPS)))
-            out += [(an, i / FPS, A) for i in range(n)]
+            st = 1 if an.startswith("__probe_") else STEP
+            out += [(an, i / FPS, A) for i in range(0, n, st)]
         return out
 
+    def warp(self, p, W, img, keep_map=None):
+        """파츠 그림(img: 알파 또는 RGBA)을 이 자세로 PAD 캔버스에. 메시가 있으면 페이지와 같은 메시 변형, 없으면 제 뼈로 통째."""
+        if self.mesh is not None and self.mesh.has(p["name"]):
+            x0, y0, qx, qy = self.mesh.pose(p["name"], W, self.size, PAD)
+            out = np.zeros((self.size[1], self.size[0]) + img.shape[2:], img.dtype)
+            if qx is None:
+                if keep_map is not None:
+                    keep_map.append(None)
+                return out
+            mx = np.where(np.isnan(qx), -10, qx - p["x"]).astype(np.float32)
+            my = np.where(np.isnan(qy), -10, qy - p["y"]).astype(np.float32)
+            patch = cv2.remap(img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+            h, w = patch.shape[:2]
+            out[y0:y0 + h, x0:x0 + w] = patch
+            if keep_map is not None:
+                keep_map.append((x0, y0, qx, qy))
+            return out
+        sx, sy = p["w"] / img.shape[1], p["h"] / img.shape[0]
+        M = cvm(mul(W[p["bone"]], [sx, 0, 0, sy, p["x"], p["y"]]))
+        if keep_map is not None:
+            keep_map.append(None)
+        return cv2.warpAffine(img, M, self.size, flags=cv2.INTER_LINEAR, borderValue=0)
+
     def alphas(self, W):
-        """파츠마다 PAD 캔버스 위 알파(0~1), 뒤→앞 순."""
-        res = []
+        """파츠마다 PAD 캔버스 위 알파(0~1), 뒤→앞 순. self.maps = 파츠마다 (x0, y0, 쉬는 자세 x, y) 지도 (메시일 때)."""
+        res, maps = [], []
         for p in self.parts:
-            im = self.img[p["name"]]
-            sx, sy = p["w"] / im.shape[1], p["h"] / im.shape[0]
-            M = cvm(mul(W[p["bone"]], [sx, 0, 0, sy, p["x"], p["y"]]))
-            res.append(cv2.warpAffine(im[..., 3], M, self.size, flags=cv2.INTER_LINEAR, borderValue=0).astype(np.float32) / 255)
+            res.append(self.warp(p, W, self.img[p["name"]][..., 3], maps).astype(np.float32) / 255)
+        self.maps = maps
         return res
 
     @staticmethod
@@ -145,9 +182,19 @@ def find_gaps(rig, rest_al, rest_C, an, tt, A):
     near = np.array(near)                       # (parts, n)
     inv_m = [inv(W[p["bone"]]) for p in rig.parts]
     qs = []
-    for m in inv_m:   # 쉬는 자세 캔버스(PAD 포함) 자리
+    for i, m in enumerate(inv_m):   # 쉬는 자세 캔버스(PAD 포함) 자리
         X, Y = xs - PAD, ys - PAD
-        qs.append((m[0] * X + m[2] * Y + m[4] + PAD, m[1] * X + m[3] * Y + m[5] + PAD))
+        qx, qy = m[0] * X + m[2] * Y + m[4] + PAD, m[1] * X + m[3] * Y + m[5] + PAD
+        mp = rig.maps[i] if rig.maps else None
+        if mp is not None:   # 메시: 그 픽셀이 메시(+둘레 띠)에 닿으면 메시가 되짚는 쉬는 자세 자리
+            x0, y0, mx, my = mp
+            ix, iy = xs - x0, ys - y0
+            ok = (ix >= 0) & (iy >= 0) & (ix < mx.shape[1]) & (iy < mx.shape[0])
+            vx = np.full(len(xs), np.nan, np.float32); vy = np.full(len(xs), np.nan, np.float32)
+            vx[ok] = mx[iy[ok], ix[ok]]; vy[ok] = my[iy[ok], ix[ok]]
+            good = ~np.isnan(vx)
+            qx = np.where(good, vx + PAD, qx); qy = np.where(good, vy + PAD, qy)
+        qs.append((qx, qy))
 
     def at(img, qx, qy):
         ix, iy = np.clip(np.round(qx).astype(int), 0, Ww - 1), np.clip(np.round(qy).astype(int), 0, Hh - 1)
@@ -257,8 +304,9 @@ def rest_need(rig, rest_al, fc, r=REST):
     return need
 
 
-def grow(rig, need, fc, rest_al, margin=2):
-    """필요 지도만큼 파츠 그림을 늘림 (가려진 자리에서만, 색 = 가장 가까운 자기 픽셀). 바뀐 파츠 이름·더한 픽셀."""
+def grow(rig, need, fc, rest_al, margin=2, base_al=None):
+    """필요 지도만큼 파츠 그림을 늘림 (가려진 자리에서만, 색 = 가장 가까운 자기 픽셀). 바뀐 파츠 이름·더한 픽셀.
+    base_al: 늘리기 전 쉬는 자세 알파 — 늘린 곳은 그 윤곽에서 GROW_MAX px 안만 (12-03)."""
     from scipy.ndimage import distance_transform_edt
     changed = {}
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * margin + 1, 2 * margin + 1))
@@ -271,6 +319,8 @@ def grow(rig, need, fc, rest_al, margin=2):
         # 자기 가장자리에서 필요 자리까지 이어지게: (자기 ∪ 필요) 닫기
         m = (cv2.morphologyEx((own | m).astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))) > 0) & ~own
         m &= (fc[i] >= 0.95)                     # 쉬는 자세에선 앞 파츠에 가려지는 곳만
+        if GROW_MAX > 0 and base_al is not None:   # 원래 윤곽에서 GROW_MAX px 안만 (먼 곳은 틈이 아니라 떨어진 조각으로 보임)
+            m &= cv2.distanceTransform((base_al[i] <= 0.6).astype(np.uint8), cv2.DIST_L2, 5) <= GROW_MAX
         if not m.any():
             continue
         im = rig.img[p["name"]]
@@ -331,8 +381,7 @@ def compare_png(rig, base_img, base_parts, worst, out):
         cv_ = np.zeros((rig.size[1], rig.size[0], 4), np.float32)
         for p in parts:
             im = imgs[p["name"]].astype(np.float32) / 255
-            M = cvm(W[p["bone"]], p["x"], p["y"])
-            w = cv2.warpAffine(im, M, rig.size, flags=cv2.INTER_LINEAR, borderValue=0)
+            w = rig.warp(p, W, im)
             al = w[..., 3:4]
             cv_[..., :3] = w[..., :3] * al + cv_[..., :3] * (1 - al)
             cv_[..., 3:4] = al + cv_[..., 3:4] * (1 - al)
@@ -349,6 +398,28 @@ def compare_png(rig, base_img, base_parts, worst, out):
     sep = np.full((a.shape[0], 8, 3), 255, np.uint8)
     Image.fromarray(np.concatenate([a, sep, b], 1)).save(out)
     return {"anim": an, "t": round(tt, 3)}
+
+
+def mesh_pose(run, S, parts_dir):
+    """seam_fill 이 잴 메시: 늘리기 전 원본 파츠(parts_dir)로 페이지와 같은 메시를 만들어(seam_base/mesh/ 에 캐시) MeshPose 로."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import mesh_skin
+    if not mesh_skin.enabled():
+        return None
+    run = Path(run)
+    work = (run / "seam_base" / "mesh") if (run / "seam_base").exists() else Path(tempfile.mkdtemp(prefix="seam_mesh_"))
+    (work / "parts").mkdir(parents=True, exist_ok=True)
+    names = [p["name"] for p in S["parts"] if (Path(parts_dir) / f"{p['name']}.png").exists()]
+    for n in names:
+        src, dst = Path(parts_dir) / f"{n}.png", work / "parts" / f"{n}.png"
+        if not dst.exists() or dst.read_bytes() != src.read_bytes():
+            shutil.copy2(src, dst)
+    lay = [{"name": p["name"], "x": p["x"], "y": p["y"], "w": p["w"], "h": p["h"]} for p in S["parts"] if p["name"] in names]
+    (work / "layout.json").write_text(json.dumps(lay), encoding="utf-8")
+    shutil.copy2(run / "plan.json", work / "plan.json")
+    (work / "rig_project.json").write_text(json.dumps({"parts": S["parts"]}), encoding="utf-8")
+    meshes = mesh_skin.build(work, log=lambda *a: None)["parts"]
+    return mesh_skin.MeshPose(S, meshes, names)
 
 
 def fold(stats):
@@ -398,6 +469,7 @@ def main(run, dry=False, passes=3, log=print):
     base_img = dict(rig.img)
     base_parts = [dict(p) for p in rig.parts]
     rest_al, rest_C, gaps, before, worst = measure(rig)
+    base_al = [a.copy() for a in rest_al]
     before = fold(before)
     log(f"틈 메우기: 고치기 전 " + ", ".join(f"{a} 평균 {s['mean_px']}·최대 {s['max_px']}px" for a, s in before.items()))
     grown, lost, after, it = {}, 0, before, 0
@@ -410,15 +482,19 @@ def main(run, dry=False, passes=3, log=print):
             rn = rest_need(rig, rest_al, fc)
             rest_px = int(sum(int((r_ & ~n_.astype(bool)).sum()) for r_, n_ in zip([x > 0 for x in rn], need)))
             need = [np.maximum(n_, r_) for n_, r_ in zip(need, rn)]
-        ch = grow(rig, need, fc, rest_al)
+        ch = grow(rig, need, fc, rest_al, base_al=base_al)
         if not ch:
             break
         for k_, v in ch.items():
             grown[k_] = grown.get(k_, 0) + v
+        prev_tot = sum(s_["gap_px"] / max(1, s_["frames"]) for s_ in after.values())
         rest_al, _, gaps, after, w2 = measure(rig, rest_C)
         after = fold(after)
+        tot = sum(s_["gap_px"] / max(1, s_["frames"]) for s_ in after.values())
         log(f"틈 메우기 {it + 1}차: 늘린 파츠 " + ", ".join(f"{k_} +{v}px" for k_, v in ch.items()) +
             " → " + ", ".join(f"{a} 평균 {s['mean_px']}·최대 {s['max_px']}px" for a, s in after.items()))
+        if tot > 0.95 * prev_tot:   # 12-03: 5% 도 안 줄면 그만 (한 차례 더 돌려도 거의 그대로였음)
+            break
     rep = {"before": before, "after": after, "grown_px": grown, "rest_overlap_px": rest_px, "rest_r": REST, "probe_deg": PROBE,
            "unassigned_px_last": lost, "passes": it + (0 if dry else 1),
            "sec": round(time.time() - t0, 1)}

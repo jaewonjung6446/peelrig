@@ -602,12 +602,40 @@ def _refine(poly, a, x0, y0, P, names, bone_of, KAP, lam):
     return _triangulate(np.array(poly), np.array(inner).reshape(-1, 2))
 
 
+def field_base(run):
+    """{part: (layout entry, alpha)} of the original parts kept by seam_fill (seam_base/), only for parts whose current image is
+    exactly what seam_fill wrote from that base (out_md5.json). Off with SPINE_MESH_FIELD_BASE=0."""
+    run = Path(run)
+    base = run / "seam_base"
+    if os.environ.get("SPINE_MESH_FIELD_BASE", "1") in ("0", "false", "off") or not (base / "out_md5.json").exists():
+        return {}
+    try:
+        md = json.loads((base / "out_md5.json").read_text(encoding="utf-8"))
+        lay = {m["name"]: m for m in json.loads((base / "layout.json").read_text(encoding="utf-8"))}
+        xywh = json.loads((base / "parts_xywh.json").read_text(encoding="utf-8")) if (base / "parts_xywh.json").exists() else {}
+    except Exception:
+        return {}
+    out = {}
+    for n, m in lay.items():
+        cur, b = run / "parts" / f"{n}.png", base / "parts" / f"{n}.png"
+        if not (cur.exists() and b.exists()) or hashlib.md5(cur.read_bytes()).hexdigest() != md.get(f"{n}.png"):
+            continue
+        m = dict(m)
+        if n in xywh:
+            m["x"], m["y"], m["w"], m["h"] = xywh[n]
+        im = Image.open(b).convert("RGBA")
+        if im.size != (m["w"], m["h"]):
+            im = im.resize((m["w"], m["h"]), Image.LANCZOS)
+        out[n] = (m, np.array(im)[..., 3])
+    return out
+
+
 def build_stretch(run, force=False, log=print):
     run = Path(run)
     lay = [m for m in json.loads((run / "layout.json").read_text(encoding="utf-8"))
            if m.get("kind") != "shadow" and (run / "parts" / f"{m['name']}.png").exists()]
     names = [m["name"] for m in lay]
-    sig = _md5s(run, set(names)) + ST_VER
+    sig = _md5s(run, set(names)) + ST_VER + ("fb" if os.environ.get("SPINE_MESH_FIELD_BASE", "1") not in ("0", "false", "off") else "")
     bone_of = {n: n for n in names}   # 뼈를 모르면 파츠마다 다른 뼈로 (가장 촘촘)
     if SLIM:
         try:   # 띠 자리는 지금 뼈 배정으로 (뼈 배정이 바뀌면 sig 가 바뀌어 다시 만듦)
@@ -627,20 +655,25 @@ def build_stretch(run, force=False, log=print):
     plan = json.loads((run / "plan.json").read_text(encoding="utf-8"))
     Wc, Hc = plan.get("size") or Image.open(run / "source.png").size
     Wc, Hc = int(Wc), int(Hc)
+    # 12-03: the joint field (lambda, kappa) comes from the ORIGINAL part masks (seam_base/, before seam_fill grew hidden areas).
+    # Grown hidden pixels are only extra texture under front parts; when they also widened kappa, a grown cape pulled the body
+    # with its swinging bone and grown pixels showed up as loose strips (wrench_wanderer 12-03). The hull still covers the grown image.
+    fbase = field_base(run)
     al, sdf, msk, thick = {}, {}, {}, {}
     for m in lay:
         im = Image.open(run / "parts" / f"{m['name']}.png").convert("RGBA")
         if im.size != (m["w"], m["h"]):
             im = im.resize((m["w"], m["h"]), Image.LANCZOS)
         a = np.array(im)[..., 3]; al[m["name"]] = a
+        fm, fa = (fbase.get(m["name"]) or (m, a))
         c = np.zeros((Hc, Wc), np.uint8)
-        x0, y0 = m["x"], m["y"]
-        xa, ya, xb, yb = max(0, x0), max(0, y0), min(Wc, x0 + m["w"]), min(Hc, y0 + m["h"])
+        x0, y0 = fm["x"], fm["y"]
+        xa, ya, xb, yb = max(0, x0), max(0, y0), min(Wc, x0 + fm["w"]), min(Hc, y0 + fm["h"])
         if xb > xa and yb > ya:
-            c[ya:yb, xa:xb] = a[ya - y0:yb - y0, xa - x0:xb - x0] > 128
+            c[ya:yb, xa:xb] = fa[ya - y0:yb - y0, xa - x0:xb - x0] > 128
         msk[m["name"]] = c
         sdf[m["name"]] = (cv2.distanceTransform((1 - c).astype(np.uint8), cv2.DIST_L2, 5) - cv2.distanceTransform(c, cv2.DIST_L2, 5)).astype(np.float32)
-        thick[m["name"]] = float(cv2.distanceTransform(np.pad((a > 8).astype(np.uint8), 1), cv2.DIST_L2, 5).max()) * 2
+        thick[m["name"]] = float(cv2.distanceTransform(np.pad((fa > 8).astype(np.uint8), 1), cv2.DIST_L2, 5).max()) * 2
     Rp = {n: min(ST_RMAX, max(ST_RMIN, ST_K * thick[n])) for n in names}
     pairs = {}   # 맞닿은 쌍 (겹침 포함): 두 윤곽 2px 안 픽셀 10개 이상
     for i, a in enumerate(names):
@@ -813,7 +846,7 @@ def weights_stretch(S, meshes, p):
     # 11-30 anim2 (표시 없으면 예전과 같음, rig_template meshW 와 같음): 소품 파츠는 딱딱하게·남을 안 끎, S["limbOwn"] 이면 팔다리는 조상 뼈 파츠에만
     if p.get("prop"):
         return [[(p["bone"], 1.0)] for _ in M["v"]]
-    prop_n = {q["name"] for q in S["parts"] if q.get("prop")}
+    prop_n = {q["name"] for q in S["parts"] if q.get("prop") or q.get("extra")}   # 12-03: 추가 생성 파츠도 남을 안 끎
     own = bool(S.get("limbOwn")) and p["name"] in limb_p   # 팔다리는 흔들리는 부속(physics 뼈)·다른 팔다리에 안 붙음
     phys_b = {x["bone"] for x in (S.get("human") or {}).get("physics", [])}
     root_r, rx, ry = 0.0, 0.0, 0.0
@@ -836,8 +869,8 @@ def weights_stretch(S, meshes, p):
         if lam <= 0 or tot <= 1e-6:
             if cw:
                 top = sorted(cw[vi].items(), key=lambda kv: (-kv[1], kv[0]))[:4]
-                own = [x for x in top if x[0] == p["bone"]] or [(p["bone"], 0.0)]
-                res.append(own + [x for x in top if x[0] != p["bone"]]); continue
+                mine = [x for x in top if x[0] == p["bone"]] or [(p["bone"], 0.0)]
+                res.append(mine + [x for x in top if x[0] != p["bone"]]); continue
             res.append([(p["bone"], 1.0)]); continue
         ws = {b: lam * k / tot for b, k in ws.items()}
         ws[p["bone"]] = ws.get(p["bone"], 0) + (1 - lam)
@@ -854,8 +887,9 @@ def weights_stretch(S, meshes, p):
         top = sorted(ws.items(), key=lambda kv: (-kv[1], kv[0]))[:4]
         t = sum(w for _, w in top)
         top = [(b, w / t) for b, w in top]
-        own = [x for x in top if x[0] == p["bone"]] or [(p["bone"], 0.0)]
-        res.append(own + [x for x in top if x[0] != p["bone"]])
+        # 12-03: was named `own`, which overwrote the limbOwn flag above after the first vertex (Python differed from the page)
+        mine = [x for x in top if x[0] == p["bone"]] or [(p["bone"], 0.0)]
+        res.append(mine + [x for x in top if x[0] != p["bone"]])
     return res
 
 
@@ -896,6 +930,106 @@ def warp_mesh(img, p, M, Vd, size, pad):
         sel = mk > 0
         sl[sel] = wp[sel]
     return out
+
+
+class MeshPose:
+    """Per-pixel mesh warp in Python, the same deformation the rig page draws (weights_stretch + linear blend skinning).
+
+    For each part: the page mesh (rest vertices, triangles) plus an outer ring MARGIN px outside the hull (ring vertices copy the
+    weights of their hull vertex), so pixels just outside the drawing (seam gaps, grown hidden areas) also map back to the rest pose.
+    pose(name, W, size, pad) -> (x0, y0, qx, qy): for the posed bounding box on the PAD canvas, the rest-pose canvas position of every
+    pixel (NaN where the mesh does not reach). seam_fill measures gaps with this instead of moving each part rigidly with its bone."""
+
+    MARGIN = 20.0
+
+    def __init__(self, S, meshes, names):
+        self.S = S
+        self.P = {}
+        for n in names:
+            M = meshes.get(n)
+            p = next((q for q in S["parts"] if q["name"] == n), None)
+            if not M or p is None:
+                continue
+            wts = weights_stretch(S, meshes, p) if M.get("lam") is not None else [[(p["bone"], 1.0)] for _ in M["v"]]
+            V = np.asarray(M["v"], float)
+            T = np.asarray(M["t"], int).reshape(-1, 3)
+            nmesh = len(T)
+            h = int(M.get("hull") or 0)
+            if h >= 3:   # ring outside the hull (miter offset along the outward normal)
+                Hh = V[:h]
+                area = 0.5 * float(np.sum(Hh[:, 0] * np.roll(Hh[:, 1], -1) - np.roll(Hh[:, 0], -1) * Hh[:, 1]))
+                sgn = 1.0 if area > 0 else -1.0
+                e1 = Hh - np.roll(Hh, 1, 0); e2 = np.roll(Hh, -1, 0) - Hh
+                def nrm(e):
+                    L = np.linalg.norm(e, axis=1, keepdims=True) + 1e-9
+                    return sgn * np.c_[e[:, 1], -e[:, 0]] / L
+                nv = nrm(e1) + nrm(e2)
+                nv /= (np.linalg.norm(nv, axis=1, keepdims=True) + 1e-9)
+                R = Hh + nv * self.MARGIN
+                base = len(V)
+                V = np.vstack([V, R])
+                wts = list(wts) + [wts[i] for i in range(h)]
+                band = []
+                for i in range(h):
+                    j = (i + 1) % h
+                    band += [[i, j, base + i], [j, base + j, base + i]]
+                T = np.vstack([T, np.asarray(band, int)])
+            bones = sorted({b for ws in wts for b, _ in ws if b in S["bones"]})
+            bi = {b: k for k, b in enumerate(bones)}
+            Wm = np.zeros((len(V), len(bones)))
+            for i, ws in enumerate(wts):
+                for b, w in ws:
+                    if b in bi:
+                        Wm[i, bi[b]] += w
+            self.P[n] = {"V": V, "T": T, "Wm": Wm, "bones": bones, "nmesh": nmesh}
+
+    def has(self, n):
+        return n in self.P
+
+    def posed(self, n, W):
+        d = self.P[n]
+        V = d["V"]
+        X = np.zeros(len(V)); Y = np.zeros(len(V))
+        for k, b in enumerate(d["bones"]):
+            m = W[b]
+            w = d["Wm"][:, k]
+            X += w * (m[0] * V[:, 0] + m[2] * V[:, 1] + m[4]); Y += w * (m[1] * V[:, 0] + m[3] * V[:, 1] + m[5])
+        return np.c_[X, Y]
+
+    def pose(self, n, W, size, pad):
+        """(x0, y0, qx, qy) on the PAD canvas of size (Wc, Hc); qx/qy = rest canvas coords (NaN outside the mesh + ring)."""
+        d = self.P[n]
+        P = self.posed(n, W) + pad
+        Wc, Hc = size
+        x0 = int(max(0, np.floor(P[:, 0].min()) - 1)); y0 = int(max(0, np.floor(P[:, 1].min()) - 1))
+        x1 = int(min(Wc, np.ceil(P[:, 0].max()) + 2)); y1 = int(min(Hc, np.ceil(P[:, 1].max()) + 2))
+        if x1 <= x0 or y1 <= y0:
+            return x0, y0, None, None
+        T = d["T"]; V = d["V"]
+        p0, p1, p2 = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
+        det = (p1[:, 0] - p0[:, 0]) * (p2[:, 1] - p0[:, 1]) - (p2[:, 0] - p0[:, 0]) * (p1[:, 1] - p0[:, 1])
+        ok = np.abs(det) > 1e-6
+        lab = np.full((y1 - y0, x1 - x0), -1, np.int32)
+        Q = np.round((P - [x0, y0]) * 16).astype(np.int32)
+        order = np.nonzero(ok)[0]
+        order = np.r_[order[order >= d["nmesh"]], order[order < d["nmesh"]]]   # ring band first, the real mesh drawn over it
+        for k in order:
+            cv2.fillConvexPoly(lab, Q[T[k]], int(k), lineType=cv2.LINE_8, shift=4)
+        ys, xs = np.nonzero(lab >= 0)
+        qx = np.full(lab.shape, np.nan, np.float32); qy = np.full(lab.shape, np.nan, np.float32)
+        if len(xs):
+            k = lab[ys, xs]
+            # barycentric in the posed triangle -> the same weights on the rest triangle
+            a, b_, c = P[T[k, 0]], P[T[k, 1]], P[T[k, 2]]
+            X = xs + x0 + 0.0; Y = ys + y0 + 0.0
+            dd = det[k]
+            l1 = ((X - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (Y - a[:, 1])) / dd
+            l2 = ((b_[:, 0] - a[:, 0]) * (Y - a[:, 1]) - (X - a[:, 0]) * (b_[:, 1] - a[:, 1])) / dd
+            l0 = 1 - l1 - l2
+            va, vb, vc = V[T[k, 0]], V[T[k, 1]], V[T[k, 2]]
+            qx[ys, xs] = l0 * va[:, 0] + l1 * vb[:, 0] + l2 * vc[:, 0]
+            qy[ys, xs] = l0 * va[:, 1] + l1 * vb[:, 1] + l2 * vc[:, 1]
+        return x0, y0, qx, qy
 
 
 def rigid_only(wts, bone):

@@ -57,3 +57,23 @@ then run `python spine.py approve <name>` (or `python qwen_pipeline/qwen_pipelin
 3. Hidden pixels Qwen already painted are kept only inside the source silhouette.
 4. Missing area = closing of (visible ∪ Qwen hidden) that lies under a front part and is still empty → Z-Image Turbo inpaint
    (4-bit, 9 steps). Near-white connected to the canvas border becomes transparent; small loose islands are removed.
+
+## Rigid props, extra parts, seam fill (2026-12-03)
+
+- **Rigid props.** `pick.json` marks hard objects (`"rigid": true`: weapons, tools, staffs, lanterns). Old runs without the field
+  ask Claude once (`rig/props.json`). In the rig they become `"prop": true` parts: one bone (the shape-based strand chain in
+  `spine_parts.ensure_chains` is skipped, and chain links an older rig made are removed), 100 % weight on that bone, and left out of
+  the stretchy-mesh blending field so they neither bend nor drag the body (`rig_template.html meshW`, `mesh_skin.weights_stretch`).
+  A held prop is a child of the hand's end bone, so the grip holds. Animation keys on a prop keep `sx = sy`.
+- **Extra parts.** When an animation needs a body part the source does not show at all, `pick` may declare up to three
+  (`"extra"` in `pick.json`; `QWEN_EXTRA_PARTS=0` turns it off). `zfill.build_extras` places the reference part (mirrored when
+  `flip`) in the declared box and lets Z-Image Turbo redraw inside that shape (`QWEN_EXTRA_STRENGTH`, default 0.65), or draws
+  from scratch inside the box without a reference. Debug files: `parts/<name>_extra/`. `check.json` counts them under `extra`
+  and leaves them out of missing / duplicate / MAE; z-order fixing keeps their declared place. In the rig they are tagged
+  `+generated`, do not pull visible parts in the mesh field, and the animation request lists them.
+- **Seam fill.** `seam_fill` measures gaps on the same mesh deformation the rig page draws (`mesh_skin.MeshPose`: the page mesh
+  plus a 20 px ring, per-pixel map back to the rest pose), grows parts only into areas hidden at rest and at most
+  `SPINE_SEAM_GROW_MAX` px from the original outline. The mesh blending field always comes from the original part shapes
+  (`seam_base/`), not the grown ones. Small loose islands that are hidden at rest are removed before seam fill.
+- **Fades.** When every part has the same slot alpha (a death fade on `*`), the page draws the body opaque and fades the whole
+  picture, so overlapping parts do not show through. Gap metrics ignore slot alpha.

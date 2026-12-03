@@ -149,4 +149,7 @@ check("resume uses the run's own source.png and stamp", s == 200 and "source.png
 
 srv.shutdown()
 print(f"\n{passed} passed, {failed} failed")
-sys.exit(1 if failed else 0)
+if __name__ == "__main__":
+    sys.exit(1 if failed else 0)
+elif failed:   # imported by `python -m unittest discover -s tests`: fail the import instead of exiting the runner
+    raise AssertionError(f"{failed} web UI checks failed")
