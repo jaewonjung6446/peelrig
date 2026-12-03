@@ -1,0 +1,379 @@
+{
+ "bones": [
+  {
+   "name": "hip",
+   "ko": "골반",
+   "parent": "root",
+   "px": 360.0,
+   "py": 780.0
+  },
+  {
+   "name": "torso",
+   "ko": "몸통",
+   "parent": "hip",
+   "px": 360.0,
+   "py": 760.0
+  },
+  {
+   "name": "head",
+   "ko": "머리",
+   "parent": "torso",
+   "px": 385.0,
+   "py": 458.0
+  },
+  {
+   "name": "eye",
+   "ko": "외눈",
+   "parent": "head",
+   "px": 460.0,
+   "py": 282.0
+  },
+  {
+   "name": "backpack",
+   "ko": "배낭",
+   "parent": "torso",
+   "px": 235.0,
+   "py": 540.0
+  },
+  {
+   "name": "scarf",
+   "ko": "스카프",
+   "parent": "torso",
+   "px": 400.0,
+   "py": 478.0
+  },
+  {
+   "name": "scarf_2",
+   "ko": "스카프2",
+   "parent": "scarf",
+   "px": 496.0,
+   "py": 562.0,
+   "chain": "scarf"
+  },
+  {
+   "name": "scarf_3",
+   "ko": "스카프3",
+   "parent": "scarf_2",
+   "px": 500.0,
+   "py": 605.0,
+   "chain": "scarf"
+  },
+  {
+   "name": "front_arm",
+   "ko": "앞팔 어깨",
+   "parent": "torso",
+   "px": 228.0,
+   "py": 527.0
+  },
+  {
+   "name": "front_arm_2",
+   "ko": "앞팔 팔꿈치",
+   "parent": "front_arm",
+   "px": 148.0,
+   "py": 630.0,
+   "chain": "front_arm",
+   "limb": true
+  },
+  {
+   "name": "front_arm_3",
+   "ko": "앞손",
+   "parent": "front_arm_2",
+   "px": 142.0,
+   "py": 740.0,
+   "chain": "front_arm",
+   "limb": true
+  },
+  {
+   "name": "back_arm",
+   "ko": "뒷팔 어깨",
+   "parent": "torso",
+   "px": 478.0,
+   "py": 538.0
+  },
+  {
+   "name": "back_arm_2",
+   "ko": "뒷팔 팔꿈치",
+   "parent": "back_arm",
+   "px": 550.0,
+   "py": 655.0,
+   "chain": "back_arm",
+   "limb": true
+  },
+  {
+   "name": "back_arm_3",
+   "ko": "뒷손",
+   "parent": "back_arm_2",
+   "px": 598.0,
+   "py": 625.0,
+   "chain": "back_arm",
+   "limb": true
+  },
+  {
+   "name": "lantern",
+   "ko": "등불",
+   "parent": "back_arm_3",
+   "px": 652.0,
+   "py": 665.0
+  },
+  {
+   "name": "lantern_2",
+   "ko": "종이 등불 2마디",
+   "parent": "lantern",
+   "px": 683.0,
+   "py": 735.0,
+   "chain": "lantern"
+  },
+  {
+   "name": "lantern_3",
+   "ko": "종이 등불 3마디",
+   "parent": "lantern_2",
+   "px": 683.0,
+   "py": 840.0,
+   "chain": "lantern"
+  },
+  {
+   "name": "leg_front",
+   "ko": "앞다리 고관절",
+   "parent": "hip",
+   "px": 290.0,
+   "py": 790.0
+  },
+  {
+   "name": "leg_front_2",
+   "ko": "앞다리 무릎",
+   "parent": "leg_front",
+   "px": 282.0,
+   "py": 885.0,
+   "chain": "leg_front",
+   "limb": true
+  },
+  {
+   "name": "leg_front_3",
+   "ko": "앞발",
+   "parent": "leg_front_2",
+   "px": 273.0,
+   "py": 990.0,
+   "chain": "leg_front",
+   "limb": true
+  },
+  {
+   "name": "leg_back",
+   "ko": "뒷다리 고관절",
+   "parent": "hip",
+   "px": 442.0,
+   "py": 798.0
+  },
+  {
+   "name": "leg_back_2",
+   "ko": "뒷다리 무릎",
+   "parent": "leg_back",
+   "px": 442.0,
+   "py": 890.0,
+   "chain": "leg_back",
+   "limb": true
+  },
+  {
+   "name": "leg_back_3",
+   "ko": "뒷발",
+   "parent": "leg_back_2",
+   "px": 455.0,
+   "py": 990.0,
+   "chain": "leg_back",
+   "limb": true
+  },
+  {
+   "name": "ik_back_arm",
+   "ko": "IK 목표(꺼 둠)",
+   "parent": "torso",
+   "px": 598.0,
+   "py": 625.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_leg_back",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 455.0,
+   "py": 990.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_leg_front",
+   "ko": "발 IK 목표(땅 고정)",
+   "parent": "root",
+   "px": 273.0,
+   "py": 990.0,
+   "ik_target": true
+  },
+  {
+   "name": "ik_front_arm",
+   "ko": "IK 목표(꺼 둠)",
+   "parent": "torso",
+   "px": 142.0,
+   "py": 740.0,
+   "ik_target": true
+  }
+ ],
+ "parts": {
+  "backpack": "backpack",
+  "lantern": "lantern",
+  "back_arm": "back_arm",
+  "leg_back": "leg_back",
+  "body": "torso",
+  "leg_front": "leg_front",
+  "head": "head",
+  "strap_plate": "torso",
+  "eye": "eye",
+  "scarf": "scarf",
+  "front_arm": "front_arm"
+ },
+ "note": "팔·다리는 한 장 이미지라 첫 본에 붙여 관절에서 메시가 휘고, 등불은 손잡이 잡는 점을 축으로 흔들리며 스카프 끝자락은 3링크 물리 체인입니다.",
+ "human": {
+  "limbs": [
+   {
+    "name": "back_arm",
+    "part": "back_arm",
+    "kind": "arm",
+    "upper": "back_arm",
+    "lower": "back_arm_2",
+    "end": "back_arm_3",
+    "rest_bend": -90.4,
+    "bend": -1,
+    "straight": false,
+    "planted": false,
+    "target": "ik_back_arm"
+   },
+   {
+    "name": "leg_back",
+    "part": "leg_back",
+    "kind": "leg",
+    "upper": "leg_back",
+    "lower": "leg_back_2",
+    "end": "leg_back_3",
+    "rest_bend": -7.41,
+    "bend": -1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_leg_back"
+   },
+   {
+    "name": "leg_front",
+    "part": "leg_front",
+    "kind": "leg",
+    "upper": "leg_front",
+    "lower": "leg_front_2",
+    "end": "leg_front_3",
+    "rest_bend": 0.09,
+    "bend": 1,
+    "straight": true,
+    "planted": true,
+    "target": "ik_leg_front"
+   },
+   {
+    "name": "front_arm",
+    "part": "front_arm",
+    "kind": "arm",
+    "upper": "front_arm",
+    "lower": "front_arm_2",
+    "end": "front_arm_3",
+    "rest_bend": -34.71,
+    "bend": -1,
+    "straight": false,
+    "planted": false,
+    "target": "ik_front_arm"
+   }
+  ],
+  "ik": [
+   {
+    "name": "ik_back_arm",
+    "bones": [
+     "back_arm",
+     "back_arm_2"
+    ],
+    "target": "ik_back_arm",
+    "end": "back_arm_3",
+    "kind": "arm",
+    "mix": 0,
+    "bend": -1,
+    "rest_bend": -90.4,
+    "planted": false,
+    "straight": false
+   },
+   {
+    "name": "ik_leg_back",
+    "bones": [
+     "leg_back",
+     "leg_back_2"
+    ],
+    "target": "ik_leg_back",
+    "end": "leg_back_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": -1,
+    "rest_bend": -7.41,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_leg_front",
+    "bones": [
+     "leg_front",
+     "leg_front_2"
+    ],
+    "target": "ik_leg_front",
+    "end": "leg_front_3",
+    "kind": "leg",
+    "mix": 1,
+    "bend": 1,
+    "rest_bend": 0.09,
+    "planted": true,
+    "straight": true
+   },
+   {
+    "name": "ik_front_arm",
+    "bones": [
+     "front_arm",
+     "front_arm_2"
+    ],
+    "target": "ik_front_arm",
+    "end": "front_arm_3",
+    "kind": "arm",
+    "mix": 0,
+    "bend": -1,
+    "rest_bend": -34.71,
+    "planted": false,
+    "straight": false
+   }
+  ],
+  "physics": [
+   {
+    "bone": "scarf",
+    "kind": "cloth",
+    "inertia": 0.22,
+    "strength": 300,
+    "damping": 0.8,
+    "mass": 1.0,
+    "limit": 1500
+   },
+   {
+    "bone": "scarf_2",
+    "kind": "cloth",
+    "inertia": 0.22,
+    "strength": 300,
+    "damping": 0.8,
+    "mass": 1.0,
+    "limit": 1500
+   },
+   {
+    "bone": "scarf_3",
+    "kind": "cloth",
+    "inertia": 0.22,
+    "strength": 300,
+    "damping": 0.8,
+    "mass": 1.0,
+    "limit": 1500
+   }
+  ],
+  "notes": []
+ }
+}

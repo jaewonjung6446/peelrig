@@ -1,0 +1,193 @@
+# qwen-spine-rig
+
+Turn **one 2D character image** into **Spine-style cut-out parts and a rigged skeleton**:
+Qwen-Image-Layered splits the image into layers, Claude picks and names the parts, Z-Image Turbo fills the hidden areas,
+and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animations are made only after you approve a plan.
+
+[한국어 README](README.ko.md)
+
+![Z-Image fill vs GPT fill](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
+
+| Source | Qwen layers | Bones |
+|---|---|---|
+| <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
+
+Animations (Z-Image version, plan approved, 6 animations): idle · move · attack · skill · hit · death
+
+<img src="examples/lantern_bot/zimage/anims/idle.gif" width="150" alt="idle"> <img src="examples/lantern_bot/zimage/anims/move.gif" width="150" alt="move"> <img src="examples/lantern_bot/zimage/anims/attack.gif" width="150" alt="attack"> <img src="examples/lantern_bot/zimage/anims/skill.gif" width="150" alt="skill"> <img src="examples/lantern_bot/zimage/anims/hit.gif" width="150" alt="hit"> <img src="examples/lantern_bot/zimage/anims/death.gif" width="150" alt="death">
+
+Note: the Spine 4.2 JSON *with* animations failed to export in this run (videos/GIFs are fine; the setup-pose `skeleton.json` is included). Gap metrics per animation are in `examples/lantern_bot/zimage/anims/render_stats.json`.
+
+## Pipeline
+
+```
+ source.png (transparent or plain white background)
+     │
+ [read]    Claude looks at the image → English caption for Qwen, body notes, 6 animation ideas        read.json
+ [count]   boundary model → how many layers (4..12)          (optional, QWEN_LAYERS_AUTO=1)             bcount/
+ [qwen]    Qwen-Image-Layered 4-bit on a rented cloud GPU (RunPod) → N RGBA layers                       qwen/
+ [pick]    Claude chooses which layers become which parts, names them, sets z-order                     pick.json
+ [fill]    part = chosen layers + source pixels; hidden gaps inpainted by Z-Image Turbo (local GPU)     parts/, zfill.json
+ [check]   metrics: missing / duplicated / mismatched pixels, assembly MAE; z-order fix                 check.json
+ [sheet]   parts sheet + source | assembled                                                              parts_assembled.jpg
+ [anim]    rig: Claude bones, 3-bone limbs, foot IK, physics, joint caps, weighted mesh                 rig/rig_bones.png
+           → Spine 4.2 setup-pose JSON                                                                  rig/spine/skeleton.json
+           → animation PLAN only (anim_plan.json) — stops here until you approve it
+ [render]  after approval: keys → mp4 / gif per animation, Spine 4.2 JSON with animations
+```
+
+## Quick start
+
+```bash
+git clone <this repo> && cd qwen-spine-rig
+python -m venv .venv && .venv\Scripts\activate          # Windows (tested); use bin/activate elsewhere
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+python -m playwright install chromium                     # or keep playwright_channel = "chrome"
+copy config.example.toml config.toml                      # edit paths if needed
+set RUNPOD_API_KEY=...                                    # cloud GPU for Qwen-Image-Layered
+claude --version                                          # Claude Code CLI, logged in (subscription or API key)
+
+# 1) read the image (and count layers if QWEN_LAYERS_AUTO=1)
+python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count
+# 2) Qwen layers on one cloud pod (pod is deleted at the end, even on failure)
+python qwen_pipeline/qwen_pipeline.py qwen-batch my_char
+# 3) pick → fill → check → sheet → rig; stops at the animation plan
+python qwen_pipeline/qwen_pipeline.py run my_char --to anim
+# 4) approve the plan, then animate and render
+copy runs\qwenbf_<MMDD>_my_char\rig\anim_plan.json runs\qwenbf_<MMDD>_my_char\rig\anim_plan_ok.json
+python qwen_pipeline/qwen_pipeline.py run my_char --from anim
+```
+
+Dry runs (no cost): `python qwen_pipeline/qwen_pipeline.py plan my_char`, `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
+If you already have Qwen layers (`layer_0.png ...`), pass `--layers-from <folder>` and skip the cloud.
+
+## Stages
+
+| Stage | What it does | Output | On failure |
+|---|---|---|---|
+| read | Claude (`claude -p`) reads the image: caption for Qwen, body description, six animations (idle, move, attack, skill, hit, death) | `read.json` | asks again once, then stops |
+| count | (optional) boundary map at 768 px → piece tree → layer count = big chunks + half of mid chunks + 1 spare, clamped to 4..12 | `bcount/` | stops with a message if `BOUNDARY_MODEL` is missing |
+| qwen | Qwen-Image-Layered 4-bit, 30 steps, 640 px, on one RunPod pod for all queued images; pip and model download once | `qwen/layer_*.png`, `qwen_sheet.jpg` | per-image exit codes; the pod is always deleted, plus an idle guard (20 min) and a pod-side auto stop |
+| pick | Claude picks parts (2..16), names, input layers, z, what to keep / complete; with Z-Image fill it also assigns boundary pieces when two parts share a layer | `pick.json` | checks names / counts, asks again |
+| fill | `QWEN_FILL=zimage` (default): visible pixels copied from the source, hidden gaps inpainted by Z-Image Turbo. `QWEN_FILL=gpt`: OpenAI image edit per part | `parts/*.png`, `zfill.json` | error message with the log |
+| check | missing (source pixel not covered), duplicate (same colour drawn by two parts), mismatch, assembly MAE; z-order fixed where the source clearly shows which part is in front | `check.json` | z-order fix is reverted if MAE gets worse |
+| sheet | parts sheet + source + assembled | `parts_assembled.jpg` | – |
+| anim | human-style rig (`qwen_rig.py`): parts → Claude bones → 3-bone limbs, foot IK, physics, joint caps, shadows → Spine setup JSON → **animation plan gate** | `rig/` | exit code 3 = waiting for plan approval |
+| render | frames from the rig page (Playwright) → mp4 per animation, `anims3.mp4`, `anim_sheet.jpg`, gap metrics, Spine 4.2 JSON with animations | `*.mp4`, `rig/skeleton_anim.json` | Spine export failure does not drop the videos |
+| send | optional `SEND_HOOK <file> <caption>` | `sent.txt` | – |
+
+Existing results are skipped, so the same command resumes a stopped run. `--from <stage>` redoes from that stage
+(older results are renamed to `*.old_<time>`).
+
+## Settings
+
+Environment variable > `config.toml` > default. See [`config.example.toml`](config.example.toml).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `IMG_PY` | current Python | interpreter with torch / diffusers / playwright for GPU stages |
+| `FFMPEG` | `ffmpeg` on PATH | video encoding in render |
+| `RUNS_DIR` | `<repo>/runs` | run folders, `pipeline.log`, `cost_log.jsonl` |
+| `HF_HOME` | HF default | model cache |
+| `QP_CLAUDE` | `opus` | model passed to `claude -p --model` |
+| `QWEN_FILL` | `zimage` | `zimage` (local) or `gpt` (OpenAI API, needs `OPENAI_API_KEY`) |
+| `QWEN_LAYERS_AUTO` | `0` | `1` = layer count from the boundary model (needs `BOUNDARY_MODEL`) |
+| `BOUNDARY_MODEL` | – | boundary_net checkpoint (not shipped) |
+| `ZFILL_LORA` | – | optional Z-Image LoRA for the fill (not shipped) |
+| `QWEN_STAMP` | today `MMDD` | run folder suffix, keep it fixed when a run crosses midnight |
+| `QWEN_CLOUD_GPU` / `QWEN_CLOUD_SECURE` | `4090` / `1` | RunPod GPU type(s), secure cloud |
+| `RUNPOD_API_KEY` / `RUNPOD_KEY_FILE` / `RUNPOD_SSH_KEY` | – / `~/.runpod_key` / `~/.ssh/id_ed25519` | cloud access |
+| `QWEN_RIG` | `human` | `simple` = one bone per part, whole-part affine (older rig) |
+| `QWEN_ANIM_GATE` | `1` | `0` = animate without a plan approval |
+| `QWEN_ZORDER` / `QWEN_ZORDER_REG` | `1` / `1` | z-order fix / shift-compensated z-order vote |
+| `QWEN_RIG_SPLIT` | `1` | split a part with separate islands (two legs in one layer) into one part per island |
+| `QWEN_BCOUNT_THETA` / `_SPARE` / `_SIDE` | `0.7` / `1` / `768` | layer count rule |
+| `QWEN_ZFILL_ISLAND` / `QWEN_ZFILL_ISLAND_RATIO` | `1` / `0.01` | remove loose inpaint islands smaller than this share of the part |
+| `QWEN_KEEP_BG` | `0` | `1` = keep the background as parts (card illustrations) |
+| `QWEN_PAD` | `0.2` | render margin (simple rig) |
+| `PLAYWRIGHT_CHANNEL` | `chrome` | `chromium` to use Playwright's bundled browser |
+| `GPU_LOCK` | temp dir | lock file so only one GPU job runs at a time |
+| `SEND_HOOK` | – | command for `--send` |
+
+## Requirements
+
+Full list in [REQUIREMENTS.md](REQUIREMENTS.md). Short version:
+
+- **OS**: tested on Windows 11 (x64). Linux should work (paths and the GPU lock are portable) but is untested.
+- **Python**: 3.11+ (tested 3.13.5).
+- **Local GPU**: NVIDIA with CUDA, **8 GB VRAM** is enough (tested RTX 3070 8 GB). Z-Image Turbo 4-bit with CPU offload
+  uses about 6 GB; the boundary model about 1 GB. 32 GB system RAM recommended (offload).
+- **Cloud GPU**: RunPod account with credit; RTX 4090 24 GB (secure cloud, about $0.89/h) for Qwen-Image-Layered 4-bit.
+- **Disk**: about 30 GB for the Hugging Face cache (Z-Image Turbo) + ~50 MB per run. The pod uses a 30 GB disk.
+- **CLI**: [Claude Code](https://docs.claude.com/en/docs/claude-code) (`claude`) logged in — a Claude subscription or API key.
+  Optional: OpenAI API key for `QWEN_FILL=gpt`. `ssh` and `tar` on PATH (cloud transfer). ffmpeg for render.
+  Google Chrome or `playwright install chromium`.
+
+## Example: `examples/lantern_bot`
+
+An original character made for this repository with local Z-Image Turbo. It was run twice from the same source, the same
+11 Qwen layers (cloud run once) and the same part list (`pick.json`); only the fill step differs:
+`QWEN_FILL=zimage` (local, free) and `QWEN_FILL=gpt` (OpenAI image edit, low quality). No fill LoRA. Files:
+[`examples/lantern_bot/zimage`](examples/lantern_bot/zimage) and [`examples/lantern_bot/gpt`](examples/lantern_bot/gpt).
+
+![Z-Image fill vs GPT fill](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
+
+| Metric | Z-Image fill | GPT fill |
+|---|---|---|
+| Qwen layers (boundary count) | 11 (2 skipped as silhouette / blob) | same layers |
+| Parts | 10 | 11 (check step added `strap_plate`) |
+| Missing (source pixel not covered) | 0.00 % | 0.34 % |
+| True duplicates (left after check) | 0 pairs (9 small overlaps) | 0 pairs (5 small overlaps) |
+| Colour mismatch | 1.66 % | 3.08 % |
+| Assembly MAE vs source | 0.0 (visible pixels copied from the source) | 9.4 (parts are redrawn) |
+| Hidden area in parts (sum of part pixels minus assembled silhouette) | 299,126 px | 204,888 px |
+| Newly painted by the fill model | 4,250 px in 3 parts | whole parts redrawn (676,748 px) |
+| Bones | 26 | 28 |
+| Time: fill + check | 4.2 min (incl. ~3 min model load, local RTX 3070) | 2.7 min (36 s GPT, 128 s Claude review + 4 redo calls) |
+| Cost | $0 (the shared Qwen cloud step was $0.14) | **$0.61** (14 GPT calls) + the same $0.14 |
+
+How they differ in the figure:
+
+- Z-Image keeps the source exactly (MAE 0), but the parts keep what Qwen left behind: `back_arm` still carries a ghost of the
+  helmet, `head` has a cyan patch where the eye sits, `backpack` has a dark blob, and hidden areas are mostly not completed
+  (only 4,250 px painted), so `body` is a cut-out shape.
+- GPT gives cleaner and more complete parts (whole egg body, plain helmet dome, no helmet ghost in `back_arm`), but it redraws
+  them: outlines, scarf and strap size change slightly, MAE 9.4, and small gaps appear (0.34 % missing). Assembly differs visibly
+  from the source.
+- So Z-Image is better when the rest pose must match the source and the parts only need to be good enough; GPT is better when you
+  want complete parts to move apart and accept some drift and a small API cost. One character, one run each, so this is not a benchmark.
+
+## Known limitations
+
+- Qwen layers are made at 640 px and scaled up to the source size, so edges can be off by about 0.5 %.
+- The duplicate metric is "same place, same colour", so a correctly completed hidden area that matches the neighbour
+  (wood behind wood) is also counted; values below 0.5 are judged by eye.
+- Z-Image fill can leave small specks; loose islands are removed, but a fill can still differ in style from the source.
+- `count` needs a boundary model checkpoint that is not distributed here. Without it use a fixed layer count (8) or set
+  `layers` per job in `jobs.json`.
+- Animations only rotate / move / scale / fade parts and bend the weighted meshes; no new effect drawings.
+- The animation plan must be approved by a person before keys are made (by design).
+- Each image calls Claude about 3–6 times (read, pick, bones + bone check, later animation).
+
+## Cost and time (measured on the example, 2026-12-03)
+
+| Step | Time | Cost |
+|---|---|---|
+| read (Claude) | 17 s | subscription |
+| count (boundary model, RTX 3070) | 10 s | – |
+| qwen, 11 layers (RunPod 4090 secure, incl. pod start, pip, model download) | 10 min (Qwen itself 5.3 min) | **$0.14** |
+| pick (Claude) | 92 s | subscription |
+| fill (Z-Image Turbo, RTX 3070, incl. ~3 min model load) | 4.2 min | – |
+| check + sheet | 6 s | – |
+| rig: bones + bone check (Claude, 2 calls), caps, shadows, Spine setup JSON | 72 s | subscription |
+| **total to the animation plan** | **about 17 min** | **$0.14** + 4 Claude calls |
+
+With `QWEN_FILL=gpt` add about $0.04 per GPT call (low quality, 1024 px): 14 calls = $0.61 on the example, no extra pod time.
+
+Several images share one pod in `qwen-batch` (setup ~5 min once, then ~5 min per image).
+
+## License
+
+Code and the example: [Apache-2.0](LICENSE). Models, APIs and Spine have their own terms — see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). **Opening the results in the Spine Editor needs your own Spine Editor license.**

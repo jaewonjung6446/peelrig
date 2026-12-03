@@ -1,0 +1,20 @@
+# Local side (tested on Windows 11, Python 3.13, CUDA 12.8). Versions are the ones the example was made with.
+# Install torch / torchvision for your CUDA first, e.g.
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+torch>=2.6
+torchvision>=0.21
+# Z-Image inpaint pipeline (ZImageInpaintPipeline) needs a recent diffusers; the example used 0.43.0.dev0 from git.
+diffusers>=0.36
+transformers>=5.0
+accelerate>=1.0
+bitsandbytes>=0.45          # 4-bit (nf4) Z-Image Turbo
+peft>=0.17                  # only if you load a ZFILL_LORA
+safetensors
+numpy>=2.0
+opencv-python-headless>=4.10
+pillow>=11
+scipy>=1.14
+scikit-image>=0.24
+requests>=2.32              # RunPod API
+playwright>=1.48            # headless rig page (then: python -m playwright install chromium, or use installed Chrome)
+rembg[gpu]>=2.0.60          # only when the source image has no transparent background (isnet-anime matte)

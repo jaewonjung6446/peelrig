@@ -1,0 +1,51 @@
+{
+ "zimage": {
+  "parts": 10,
+  "missing": 0.0,
+  "mismatch": 0.0166,
+  "mae": 0.0,
+  "dup_hard": 0,
+  "dup_pairs": 9,
+  "part_px": 769185,
+  "union_px": 470059,
+  "hidden_px": 299126,
+  "src_px": 470058,
+  "parts_list": [
+   "backpack",
+   "lantern",
+   "back_arm",
+   "leg_back",
+   "leg_front",
+   "body",
+   "head",
+   "eye",
+   "scarf",
+   "front_arm"
+  ]
+ },
+ "gpt": {
+  "parts": 11,
+  "missing": 0.0034,
+  "mismatch": 0.0308,
+  "mae": 9.4,
+  "dup_hard": 0,
+  "dup_pairs": 5,
+  "part_px": 676748,
+  "union_px": 471860,
+  "hidden_px": 204888,
+  "src_px": 470058,
+  "parts_list": [
+   "backpack",
+   "lantern",
+   "back_arm",
+   "leg_back",
+   "body",
+   "leg_front",
+   "head",
+   "strap_plate",
+   "eye",
+   "scarf",
+   "front_arm"
+  ]
+ }
+}

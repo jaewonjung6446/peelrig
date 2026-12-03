@@ -1,0 +1,48 @@
+# Copy to config.toml (git-ignored) and edit. Every key can also be set as an environment variable
+# with the same name in UPPER CASE; environment variables win over this file.
+
+# Python interpreter that has torch / diffusers / transformers / playwright installed (GPU side).
+# Leave empty to use the interpreter that runs qwen_pipeline.py.
+img_py = ""
+
+# ffmpeg executable (only for the animation render stage). Empty = "ffmpeg" on PATH.
+ffmpeg = ""
+
+# Where run folders, pipeline.log and cost_log.jsonl are written. Default: <repo>/runs
+runs_dir = ""
+
+# Hugging Face cache folder (Z-Image Turbo ~ 20 GB download on first use). Empty = HF default.
+hf_home = ""
+
+# Claude model name passed to `claude -p --model` (needs the Claude Code CLI, logged in).
+qp_claude = "opus"
+
+# Fill hidden areas: "zimage" (local Z-Image Turbo inpaint, default) or "gpt" (OpenAI image edit API, paid)
+qwen_fill = "zimage"
+
+# Decide the Qwen layer count with a boundary model (1) or use a fixed 8 layers (0).
+# 1 needs boundary_model below (not shipped with this repository).
+qwen_layers_auto = "0"
+boundary_model = ""
+
+# Optional LoRA for the Z-Image inpaint (not shipped). Empty/off = base Z-Image Turbo.
+zfill_lora = ""
+
+# Only for qwen_fill = "gpt": a file that holds the OpenAI API key (or set OPENAI_API_KEY).
+openai_key_file = ""
+
+# GPU lock file (one GPU job at a time across processes) and local scratch for cloud bundles.
+gpu_lock = ""
+cloud_workdir = ""
+
+# Playwright browser channel for the headless rig page: "chrome" (installed Google Chrome) or "chromium".
+playwright_channel = "chrome"
+
+# Optional notify hook for `--send`: called as  <send_hook> <file> <caption>
+send_hook = ""
+
+# Cloud GPU (RunPod) for Qwen-Image-Layered. Prefer environment variables for the key:
+#   RUNPOD_API_KEY=...            (or a one-line file at RUNPOD_KEY_FILE, default ~/.runpod_key)
+#   RUNPOD_SSH_KEY=~/.ssh/id_ed25519   (its .pub is installed on the pod)
+#   QWEN_CLOUD_GPU=4090           (comma list = first available)
+#   QWEN_CLOUD_SECURE=1           (secure cloud)

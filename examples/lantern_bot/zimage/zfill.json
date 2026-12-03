@@ -1,0 +1,288 @@
+{
+ "mode": "zimage",
+ "lost_src_px_to_nearest": 8254,
+ "lost_ratio": 0.0174,
+ "layer_split": {
+  "1": {
+   "owners": [
+    "backpack",
+    "leg_back",
+    "leg_front"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "backpack",
+    "leg_back",
+    "leg_front"
+   ],
+   "rest": []
+  },
+  "7": {
+   "owners": [
+    "backpack",
+    "leg_front",
+    "head"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "backpack",
+    "leg_front",
+    "head"
+   ],
+   "rest": []
+  },
+  "9": {
+   "owners": [
+    "lantern",
+    "back_arm",
+    "scarf",
+    "front_arm"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "lantern",
+    "back_arm",
+    "scarf",
+    "front_arm"
+   ],
+   "rest": []
+  },
+  "8": {
+   "owners": [
+    "lantern",
+    "head",
+    "front_arm"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "lantern",
+    "head",
+    "front_arm"
+   ],
+   "rest": []
+  },
+  "10": {
+   "owners": [
+    "back_arm",
+    "eye",
+    "front_arm"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "back_arm",
+    "eye",
+    "front_arm"
+   ],
+   "rest": []
+  },
+  "5": {
+   "owners": [
+    "back_arm",
+    "leg_back",
+    "leg_front"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "back_arm",
+    "leg_back",
+    "leg_front"
+   ],
+   "rest": []
+  },
+  "4": {
+   "owners": [
+    "back_arm",
+    "leg_back",
+    "leg_front",
+    "head"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "back_arm",
+    "leg_back",
+    "leg_front",
+    "head"
+   ],
+   "rest": []
+  },
+  "2": {
+   "owners": [
+    "leg_back",
+    "leg_front",
+    "head",
+    "front_arm"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "leg_back",
+    "leg_front",
+    "head",
+    "front_arm"
+   ],
+   "rest": []
+  },
+  "3": {
+   "owners": [
+    "leg_back",
+    "body",
+    "head"
+   ],
+   "how": "pieces",
+   "seeded": [
+    "leg_back",
+    "body",
+    "head"
+   ],
+   "rest": []
+  }
+ },
+ "pieces": true,
+ "parts": {
+  "backpack": {
+   "z": 0,
+   "vis_px": 62311,
+   "qwen_hidden_px": 73400,
+   "close_r": 44,
+   "need_px": 56,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 135711,
+   "filled_ratio": 0.0
+  },
+  "lantern": {
+   "z": 1,
+   "vis_px": 28036,
+   "qwen_hidden_px": 1647,
+   "close_r": 20,
+   "need_px": 73,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 29683,
+   "filled_ratio": 0.0
+  },
+  "back_arm": {
+   "z": 2,
+   "vis_px": 22664,
+   "qwen_hidden_px": 140528,
+   "close_r": 48,
+   "need_px": 2206,
+   "filled_px": 1799,
+   "sec": 208.9,
+   "box": [
+    64,
+    0,
+    766,
+    866
+   ],
+   "gen_size": [
+    832,
+    1024
+   ],
+   "total_px": 164991,
+   "filled_ratio": 0.0109
+  },
+  "leg_back": {
+   "z": 3,
+   "vis_px": 42791,
+   "qwen_hidden_px": 97,
+   "close_r": 24,
+   "need_px": 3,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 42888,
+   "filled_ratio": 0.0
+  },
+  "leg_front": {
+   "z": 4,
+   "vis_px": 40486,
+   "qwen_hidden_px": 2152,
+   "close_r": 24,
+   "need_px": 872,
+   "filled_px": 835,
+   "sec": 14.9,
+   "box": [
+    104,
+    678,
+    424,
+    1203
+   ],
+   "gen_size": [
+    624,
+    1024
+   ],
+   "total_px": 43473,
+   "filled_ratio": 0.0192
+  },
+  "body": {
+   "z": 5,
+   "vis_px": 61324,
+   "qwen_hidden_px": 21123,
+   "close_r": 34,
+   "need_px": 11,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 82447,
+   "filled_ratio": 0.0
+  },
+  "head": {
+   "z": 6,
+   "vis_px": 98555,
+   "qwen_hidden_px": 53142,
+   "close_r": 46,
+   "need_px": 1907,
+   "filled_px": 1616,
+   "sec": 21.7,
+   "box": [
+    74,
+    0,
+    711,
+    612
+   ],
+   "gen_size": [
+    1024,
+    976
+   ],
+   "total_px": 153313,
+   "filled_ratio": 0.0105
+  },
+  "eye": {
+   "z": 7,
+   "vis_px": 43181,
+   "qwen_hidden_px": 0,
+   "close_r": 24,
+   "need_px": 0,
+   "filled_px": 0,
+   "sec": 0,
+   "total_px": 43181,
+   "filled_ratio": 0.0
+  },
+  "scarf": {
+   "z": 8,
+   "vis_px": 32245,
+   "qwen_hidden_px": 2788,
+   "close_r": 22,
+   "need_px": 4,
+   "filled_px": 0,
+   "sec": 0,
+   "skipped": "작음",
+   "total_px": 35033,
+   "filled_ratio": 0.0
+  },
+  "front_arm": {
+   "z": 9,
+   "vis_px": 42584,
+   "qwen_hidden_px": 0,
+   "close_r": 24,
+   "need_px": 0,
+   "filled_px": 0,
+   "sec": 0,
+   "total_px": 42584,
+   "filled_ratio": 0.0
+  }
+ },
+ "filled_px_total": 4250
+}

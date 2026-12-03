@@ -1,0 +1,216 @@
+{
+ "skip": [
+  {
+   "layer": 0,
+   "why": "흰색 실루엣 덩어리 레이어(배낭·다리·등불·팔 윤곽뿐)라 조립 시 실루엣이 드러남"
+  },
+  {
+   "layer": 6,
+   "why": "머리 자리의 흐린 회색 막 덩어리로 실제 그림이 아님(머리는 레이어 7, 눈은 레이어 10이 맡음)"
+  }
+ ],
+ "parts": [
+  {
+   "name": "backpack",
+   "ko": "배낭",
+   "layers": [
+    1,
+    7
+   ],
+   "pieces": [
+    9,
+    10,
+    13,
+    25,
+    16
+   ],
+   "z": 0,
+   "keep": "orange canvas backpack: rolled top flap with brown round patch/hole at upper left, tall orange-red main bag on the left behind the body, darker red-brown side panel between front arm and body (lower middle-left), dark brown shoulder strap plate behind the front shoulder joint",
+   "complete": "bag area hidden behind the head, scarf, front arm and body egg; strap plate area behind the shoulder joint and upper arm",
+   "erase": "boots, head, arm, white silhouette",
+   "not_draw": "head, body, front_arm, legs, scarf"
+  },
+  {
+   "name": "lantern",
+   "ko": "종이 등불",
+   "layers": [
+    9,
+    8
+   ],
+   "pieces": [
+    32,
+    28
+   ],
+   "z": 1,
+   "keep": "glowing yellow-orange paper lantern with horizontal ribs, dark red top and bottom caps, thin red-brown wire handle rising to the hand at right, warm soft glow",
+   "complete": "top of the handle loop hidden inside the gripping fingers",
+   "erase": "hand, scarf",
+   "not_draw": "back_arm, scarf"
+  },
+  {
+   "name": "back_arm",
+   "ko": "뒷팔(등불 든 오른팔)",
+   "layers": [
+    10,
+    5,
+    4,
+    9
+   ],
+   "pieces": [
+    17,
+    24,
+    26,
+    22,
+    27,
+    30,
+    31
+   ],
+   "z": 2,
+   "keep": "steel-grey robot arm on the right: upper arm emerging from behind the scarf/body, dark elbow joint, forearm, chunky grey gripping hand with fingers at right",
+   "complete": "upper arm and shoulder hidden behind the body egg and scarf tail",
+   "erase": "lantern body, scarf",
+   "not_draw": "lantern, body, scarf, front_arm"
+  },
+  {
+   "name": "leg_back",
+   "ko": "뒷다리(오른쪽)",
+   "layers": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "pieces": [
+    35,
+    38
+   ],
+   "z": 3,
+   "keep": "right leg: dark hip joint under the body, grey steel shin, brown leather boot with rolled cuff and long toe pointing right, dark sole",
+   "complete": "hip joint top hidden under the body egg; shin top inside the boot cuff",
+   "erase": "other leg, head knob, body",
+   "not_draw": "leg_front, body"
+  },
+  {
+   "name": "leg_front",
+   "ko": "앞다리(왼쪽)",
+   "layers": [
+    1,
+    2,
+    4,
+    5,
+    7
+   ],
+   "pieces": [
+    34,
+    36,
+    37,
+    39
+   ],
+   "z": 4,
+   "keep": "left leg: dark round hip joint under the body, grey steel shin, brown leather boot with rolled cuff and rounded toe, dark sole",
+   "complete": "hip joint hidden under the body egg; shin top inside the cuff",
+   "erase": "other leg, head, backpack",
+   "not_draw": "leg_back, body, backpack"
+  },
+  {
+   "name": "body",
+   "ko": "몸통",
+   "layers": [
+    3
+   ],
+   "pieces": [
+    18
+   ],
+   "z": 5,
+   "keep": "ochre-orange egg-shaped torso with lighter yellow front panel and soft shading",
+   "complete": "top of the egg under the scarf and neck, left edge behind the front arm shoulder, right edge behind the scarf tail",
+   "erase": "head knob, boot",
+   "not_draw": "head, scarf, legs"
+  },
+  {
+   "name": "head",
+   "ko": "머리",
+   "layers": [
+    7,
+    8,
+    2,
+    3,
+    4
+   ],
+   "pieces": [
+    0,
+    1,
+    3,
+    11
+   ],
+   "z": 6,
+   "keep": "polished brass diving-helmet dome with highlight, small brass ring knob with dark hole on top center, grey-rimmed orange round side port (ear) on the left, thin grey side rim on the right edge; brass surface under the eye",
+   "complete": "brass dome where the big eye sits (fill eye socket with brass so no hole), lower dome hidden under the scarf",
+   "erase": "eye, backpack, shoulder",
+   "not_draw": "eye, scarf, backpack"
+  },
+  {
+   "name": "eye",
+   "ko": "외눈",
+   "layers": [
+    10
+   ],
+   "pieces": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "z": 7,
+   "keep": "big round eye at upper right of head: thin dark brass rim, white sclera, glowing cyan iris ring, dark teal pupil, white highlight dot at upper left",
+   "complete": "none",
+   "erase": "arms",
+   "not_draw": "head, front_arm, back_arm"
+  },
+  {
+   "name": "scarf",
+   "ko": "스카프",
+   "layers": [
+    9
+   ],
+   "pieces": [
+    12,
+    21
+   ],
+   "z": 8,
+   "keep": "teal-green knitted scarf wrapped around the neck with folds, hanging tail end on the right over the body",
+   "complete": "back of the wrap hidden behind itself",
+   "erase": "lantern, small joint bits",
+   "not_draw": "lantern, front_arm, body"
+  },
+  {
+   "name": "front_arm",
+   "ko": "앞팔(왼팔)",
+   "layers": [
+    10,
+    8,
+    2,
+    9
+   ],
+   "pieces": [
+    14,
+    15,
+    19,
+    20,
+    23,
+    29,
+    33
+   ],
+   "z": 9,
+   "keep": "steel-grey robot arm on the left: round shoulder joint with dark socket, upper arm, silver elbow ball joint, forearm, banded wrist cuff, big grey open hand at lower left",
+   "complete": "shoulder socket edge over the strap plate",
+   "erase": "eye, back hand, scarf, lantern",
+   "not_draw": "eye, back_arm, scarf, lantern, backpack"
+  }
+ ],
+ "notes": "실루엣(0)·흐린 막(6) 제외, 겹쳐 쓴 레이어는 조각 번호로 나눔. 머리 눈자리는 놋쇠로 채워 눈 파츠를 따로 둠",
+ "zorder_done": true
+}

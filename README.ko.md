@@ -1,0 +1,156 @@
+# qwen-spine-rig
+
+**2D 캐릭터 그림 한 장**을 **스파인식 파츠와 뼈대**로 바꾸는 파이프라인입니다.
+Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 고르고 이름을 붙이며, Z-Image Turbo 가 가려진 곳을 채우고,
+클로드가 뼈를 심습니다(팔다리 3뼈·IK·physics·늘어나는 메시). 애니메이션은 계획을 사람이 승인한 뒤에만 만듭니다.
+
+[English README](README.md)
+
+![Z-Image 채우기 vs GPT 채우기](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
+
+| 원화 | 큐웬 레이어 | 뼈 |
+|---|---|---|
+| <img src="examples/lantern_bot/source.png" height="300"> | <img src="examples/lantern_bot/qwen_sheet.jpg" height="300"> | <img src="examples/lantern_bot/zimage/rig_bones.png" height="300"> |
+
+애니메이션 (Z-Image판, 계획 승인 후, 6개): idle · move · attack · skill · hit · death
+
+<img src="examples/lantern_bot/zimage/anims/idle.gif" width="150" alt="idle"> <img src="examples/lantern_bot/zimage/anims/move.gif" width="150" alt="move"> <img src="examples/lantern_bot/zimage/anims/attack.gif" width="150" alt="attack"> <img src="examples/lantern_bot/zimage/anims/skill.gif" width="150" alt="skill"> <img src="examples/lantern_bot/zimage/anims/hit.gif" width="150" alt="hit"> <img src="examples/lantern_bot/zimage/anims/death.gif" width="150" alt="death">
+
+참고: 이번 실행에서 애니 포함 스파인 4.2 JSON 내보내기는 실패했습니다(영상·GIF는 정상, 기본 자세 `skeleton.json`은 들어 있음). 애니별 틈 수치는 `examples/lantern_bot/zimage/anims/render_stats.json`.
+
+## 흐름
+
+```
+ source.png (투명 배경 또는 흰 바탕)
+     │
+ [read]    클로드가 그림을 보고 큐웬용 영어 설명·몸 설명·애니 6개 제안                        read.json
+ [count]   경계 모델로 레이어 수 4~12 결정 (선택, QWEN_LAYERS_AUTO=1)                          bcount/
+ [qwen]    클라우드 GPU(RunPod)에서 Qwen-Image-Layered 4비트 → RGBA 레이어 N장                 qwen/
+ [pick]    클로드가 어느 레이어를 어느 파츠로 쓸지·이름·앞뒤 순서 결정                           pick.json
+ [fill]    파츠 = 고른 레이어 + 원화 픽셀, 가려져 모자란 곳만 Z-Image Turbo 인페인트(로컬)      parts/, zfill.json
+ [check]   수치: 빠짐·중복·색 어긋남·조립 MAE, 앞뒤 순서 고치기                                  check.json
+ [sheet]   파츠 시트 + 원화 | 조립 한 장                                                         parts_assembled.jpg
+ [anim]    리깅: 클로드 뼈·팔다리 3뼈·발 IK·physics·관절 캡·가중치 메시                          rig/rig_bones.png
+           → 스파인 4.2 기본 자세 JSON                                                           rig/spine/skeleton.json
+           → 애니 계획(anim_plan.json)만 쓰고 멈춤 — 승인 전엔 키를 만들지 않음
+ [render]  승인 뒤: 키 → 애니별 mp4·gif, 애니 들어간 스파인 4.2 JSON
+```
+
+## 빠른 시작
+
+```bash
+git clone <저장소> && cd qwen-spine-rig
+python -m venv .venv && .venv\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+python -m playwright install chromium                     # 또는 설치된 크롬 사용(playwright_channel = "chrome")
+copy config.example.toml config.toml                      # 필요하면 경로 수정
+set RUNPOD_API_KEY=...                                    # 큐웬용 클라우드 GPU
+claude --version                                          # 로그인된 Claude Code CLI (구독 또는 API 키)
+
+python qwen_pipeline/qwen_pipeline.py run my_char --src my_char.png --to count   # 1) 그림 읽기(+레이어 수)
+python qwen_pipeline/qwen_pipeline.py qwen-batch my_char                          # 2) 클라우드 큐웬 (끝나면 포드 지움)
+python qwen_pipeline/qwen_pipeline.py run my_char --to anim                       # 3) 고르기→채우기→검사→시트→뼈, 애니 계획에서 멈춤
+# 4) 계획을 확인·수정해 anim_plan_ok.json 으로 저장한 뒤
+python qwen_pipeline/qwen_pipeline.py run my_char --from anim
+```
+
+돈 안 드는 드라이런: `plan my_char`, `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> --dry`.
+큐웬 레이어가 이미 있으면 `--layers-from <폴더>` 로 클라우드를 건너뜁니다.
+
+## 단계
+
+| 단계 | 하는 일 | 출력 | 실패하면 |
+|---|---|---|---|
+| read | 클로드(`claude -p`)가 그림을 읽음: 큐웬 설명, 몸 설명, 애니 6개(idle·move·attack·skill·hit·death) | `read.json` | 한 번 더 묻고 멈춤 |
+| count | (선택) 768px 경계 지도 → 조각 나무 → 큰 덩어리 + 작은 덩어리/2 + 여분 1, 4~12 로 자름 | `bcount/` | `BOUNDARY_MODEL` 없으면 안내하고 멈춤 |
+| qwen | Qwen-Image-Layered 4비트, 30단계, 640px. 여러 장을 한 포드에서, pip·모델 받기는 한 번 | `qwen/layer_*.png`, `qwen_sheet.jpg` | 장마다 종료 코드, 포드는 성공·실패 상관없이 지움 + 20분 일 없으면 지킴이가 지움 |
+| pick | 클로드가 파츠(2~16개)·이름·입력 레이어·z·담을 것/채울 것, 레이어를 나눠 쓰면 경계 조각 배정 | `pick.json` | 검사 후 다시 물음 |
+| fill | `QWEN_FILL=zimage`(기본): 보이는 곳은 원화 그대로, 가려진 곳만 Z-Image. `gpt`: 파츠마다 OpenAI 편집 | `parts/*.png`, `zfill.json` | 로그와 함께 멈춤 |
+| check | 빠짐·중복·어긋남·MAE, 원화가 앞뒤를 분명히 보여 주는 곳만 z 순서 고침 | `check.json` | MAE 가 나빠지면 순서 되돌림 |
+| sheet | 파츠 시트 + 원화 + 조립 | `parts_assembled.jpg` | – |
+| anim | 사람 리거식 리깅(`qwen_rig.py`) → 스파인 기본 JSON → **애니 계획 게이트** | `rig/` | 종료 코드 3 = 계획 승인 대기 |
+| render | 리깅 페이지(Playwright)로 프레임 → mp4·시트·틈 수치·애니 포함 스파인 JSON | `*.mp4`, `rig/skeleton_anim.json` | 스파인 내보내기 실패해도 영상은 남음 |
+| send | 선택: `SEND_HOOK <파일> <설명>` | `sent.txt` | – |
+
+있는 결과는 건너뛰므로 같은 명령으로 이어 갑니다. `--from <단계>` 는 그 단계부터 다시(이전 결과는 `*.old_<시각>` 으로 옮김).
+
+## 설정
+
+환경 변수 > `config.toml` > 기본값. 전체 목록은 [README.md 의 Settings 표](README.md#settings)와 [`config.example.toml`](config.example.toml).
+주요 값: `IMG_PY`(GPU 쪽 파이썬), `FFMPEG`, `RUNS_DIR`, `HF_HOME`, `QP_CLAUDE`(기본 `opus`), `QWEN_FILL`(기본 `zimage`),
+`QWEN_LAYERS_AUTO`·`BOUNDARY_MODEL`, `ZFILL_LORA`, `RUNPOD_API_KEY`, `QWEN_ANIM_GATE`(기본 1), `QWEN_RIG`(기본 human).
+
+## 요구 사양
+
+자세한 표는 [REQUIREMENTS.md](REQUIREMENTS.md).
+
+- **OS**: Windows 11 에서 검증. 리눅스는 경로·GPU 잠금이 이식되도록 했지만 시험 안 함.
+- **Python**: 3.11 이상 (3.13.5 에서 검증).
+- **로컬 GPU**: CUDA 되는 NVIDIA, **VRAM 8GB** 면 됨(RTX 3070 8GB 검증). Z-Image Turbo 4비트 + CPU 오프로드 약 6GB, 경계 모델 약 1GB. 시스템 램 32GB 권장.
+- **클라우드 GPU**: 잔액 있는 RunPod 계정, RTX 4090 24GB(보안 클라우드, 시간당 약 $0.89) 에서 Qwen-Image-Layered 4비트.
+- **디스크**: Hugging Face 캐시 약 30GB + 실행마다 약 50MB.
+- **CLI**: 로그인된 Claude Code(`claude`) — 클로드 구독 또는 API. 선택: `QWEN_FILL=gpt` 용 OpenAI API 키. `ssh`·`tar`, 렌더용 ffmpeg, 크롬 또는 Playwright Chromium.
+
+## 예시: `examples/lantern_bot`
+
+이 저장소용으로 로컬 Z-Image Turbo 로 새로 그린 오리지널 캐릭터. 같은 원화·같은 큐웬 레이어 11장(클라우드는 한 번만)·같은 파츠 목록
+(`pick.json`)으로 채우기만 바꿔 두 번 돌렸습니다: `QWEN_FILL=zimage`(로컬, 무료), `QWEN_FILL=gpt`(OpenAI 이미지 편집, 낮은 화질). LoRA 없음.
+파일: [`examples/lantern_bot/zimage`](examples/lantern_bot/zimage), [`examples/lantern_bot/gpt`](examples/lantern_bot/gpt).
+
+![Z-Image 채우기 vs GPT 채우기](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
+
+| 수치 | Z-Image 채우기 | GPT 채우기 |
+|---|---|---|
+| 큐웬 레이어 (경계 모델) | 11장 (실루엣·덩어리 2장 뺌) | 같은 레이어 |
+| 파츠 | 10개 | 11개 (검사 단계가 `strap_plate` 추가) |
+| 빠짐 | 0.00% | 0.34% |
+| 진짜 중복 (검사 뒤 남은 것) | 0쌍 (작은 겹침 9쌍) | 0쌍 (작은 겹침 5쌍) |
+| 색 어긋남 | 1.66% | 3.08% |
+| 조립 MAE | 0.0 (보이는 픽셀은 원화 그대로) | 9.4 (파츠를 다시 그림) |
+| 파츠 속 가려진 넓이 (파츠 픽셀 합 − 조립 실루엣) | 299,126px | 204,888px |
+| 채움 모델이 새로 그린 넓이 | 4,250px, 파츠 3개 | 파츠 통째로 다시 그림 (676,748px) |
+| 뼈 | 26개 | 28개 |
+| 시간: 채우기 + 검사 | 4.2분 (모델 불러오기 약 3분 포함, 로컬 RTX 3070) | 2.7분 (GPT 36초, 클로드 검토 + 다시 받기 4번 128초) |
+| 비용 | $0 (공통 큐웬 클라우드 $0.14) | **$0.61** (GPT 14번) + 같은 $0.14 |
+
+그림으로 본 차이:
+
+- Z-Image 는 원화를 그대로 유지하지만(MAE 0) 큐웬이 남긴 것이 파츠에 그대로 남습니다. `뒷팔` 에는 헬멧 유령, `머리` 눈 자리엔 청록 덩어리,
+  `배낭` 엔 어두운 얼룩이 있고, 가려진 곳은 거의 채우지 않아(4,250px) `몸통` 은 잘린 모양입니다.
+- GPT 는 파츠가 더 깨끗하고 완전합니다(온전한 달걀 몸통, 민무늬 헬멧, `뒷팔` 의 헬멧 유령 없음). 대신 다시 그려서 윤곽·스카프·어깨끈 크기가 조금 바뀌고
+  MAE 9.4, 작은 빈틈(빠짐 0.34%)이 생겨 조립 모습이 원화와 눈에 띄게 다릅니다.
+- 그래서 쉬는 자세가 원화와 같아야 하고 파츠가 쓸 만하면 되는 경우는 Z-Image, 파츠를 떼어 움직일 때의 완성도가 중요하고 약간의 변형과 소액 API 비용을
+  받아들이면 GPT 가 낫습니다. 캐릭터 한 명을 한 번씩 돌린 결과라 벤치마크는 아닙니다.
+
+## 알려진 한계
+
+- 큐웬 레이어는 640px 로 만들어 원화 크기로 키우므로 가장자리가 0.5% 안팎 어긋날 수 있습니다.
+- 중복 수치는 '같은 자리 같은 색'이라 나무 뒤 나무처럼 제대로 채운 곳도 잡힙니다. 0.5 미만은 눈으로 판단합니다.
+- Z-Image 채우기는 작은 부스러기를 남길 수 있어 떨어진 섬은 지우지만, 채운 곳의 그림체가 원화와 조금 다를 수 있습니다.
+- count 단계의 경계 모델 가중치는 배포하지 않습니다. 없으면 레이어 수를 고정(8)하거나 jobs.json 의 `layers` 로 정하세요.
+- 애니는 파츠 회전·이동·크기·투명도와 메시 휘기뿐이고 새 이펙트 그림은 없습니다.
+- 애니 계획은 사람이 승인해야 키를 만듭니다(의도된 설계).
+- 그림 한 장에 클로드 호출 약 3~6번(읽기, 고르기, 뼈 + 뼈 확인, 이후 애니).
+
+## 비용·시간 (예시 실측, 2026-12-03)
+
+| 단계 | 시간 | 비용 |
+|---|---|---|
+| read (클로드) | 17초 | 구독 |
+| count (경계 모델, RTX 3070) | 10초 | – |
+| qwen 11레이어 (RunPod 4090 보안, 포드 띄우기·pip·모델 받기 포함) | 10분 (큐웬 자체 5.3분) | **$0.14** |
+| pick (클로드) | 92초 | 구독 |
+| 채우기 (Z-Image Turbo, RTX 3070, 모델 불러오기 약 3분 포함) | 4.2분 | – |
+| 검사 + 시트 | 6초 | – |
+| 리깅: 뼈 + 뼈 확인(클로드 2번), 관절 캡, 그림자, 스파인 기본 JSON | 72초 | 구독 |
+| **애니 계획까지 합계** | **약 17분** | **$0.14** + 클로드 4번 |
+
+`QWEN_FILL=gpt` 면 GPT 한 번(낮은 화질, 1024px)당 약 $0.04 가 더 듭니다. 예시는 14번 = $0.61 이고 포드 시간은 늘지 않습니다.
+
+`qwen-batch` 로 여러 장을 한 포드에서 돌리면 준비(약 5분)는 한 번, 장당 약 5분입니다.
+
+## 라이선스
+
+코드와 예시: [Apache-2.0](LICENSE). 모델·API·스파인은 각자 조건이 있습니다 → [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+**결과를 스파인 에디터로 열려면 스파인 에디터 라이선스가 따로 필요합니다.**

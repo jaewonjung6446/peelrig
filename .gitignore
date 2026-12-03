@@ -1,0 +1,31 @@
+# local config and secrets
+config.toml
+.env
+*.key
+*_key.txt
+.runpod_key
+
+# results and logs
+runs/
+*.log
+cost_log.jsonl
+qwen_pipeline/jobs.json
+
+# model weights (not distributed)
+models/
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

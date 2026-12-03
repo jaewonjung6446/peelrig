@@ -1,0 +1,42 @@
+{
+ "caption_en": "A small explorer robot with a round brass diving-helmet head with one large cyan glowing eye, orange round ear caps and a small top knob, a teal scarf around the neck, an egg-shaped tan body, a big orange backpack on its back, gray metal jointed arms with mitten hands, the right hand holding a glowing yellow paper lantern by its handle, thin gray legs and brown boots, game character illustration on transparent background.",
+ "creature_ko": "놋쇠 잠수모 같은 둥근 머리에 큰 청록 외눈이 달리고, 달걀형 몸통에 주황 배낭을 멘 두 다리 탐험 로봇이다. 머리·눈동자·스카프 끝·배낭·관절 팔 두 개(윗팔·아랫팔·손)·손에 든 종이 등불·두 다리와 장화를 따로 움직인다.",
+ "anims": [
+  {
+   "name": "idle",
+   "ko": "대기",
+   "kind": "idle",
+   "how": "몸통이 살짝 위아래로 숨 쉬고 머리가 조금 늦게 따라 끄덕이며, 등불이 손에 매달려 좌우로 천천히 흔들리고 불빛(투명도)이 은은히 깜빡인다."
+  },
+  {
+   "name": "move",
+   "ko": "터벅 걷기",
+   "kind": "move",
+   "how": "두 다리와 장화가 번갈아 앞뒤로 회전하며 걷고, 몸통이 걸음마다 위아래로 튀고, 왼팔은 앞뒤로 흔들리며 등불은 걸음 반대로 크게 흔들리고 배낭이 살짝 출렁인다."
+  },
+  {
+   "name": "attack",
+   "ko": "등불 휘두르기",
+   "kind": "attack",
+   "how": "오른팔을 뒤로 젖혀 등불을 들어 올렸다가 앞으로 크게 휘둘러 내리치고, 몸통이 앞으로 기울며 머리가 따라 숙여진 뒤 제자리로 돌아온다."
+  },
+  {
+   "name": "skill",
+   "ko": "눈빛 섬광",
+   "kind": "skill",
+   "how": "등불을 앞으로 높이 들고 머리를 뒤로 젖혔다가 앞으로 내밀며 외눈이 커졌다(크기) 번쩍 밝아지고, 등불도 크기·투명도가 커지며 빛나고 몸통이 살짝 떨린다."
+  },
+  {
+   "name": "hit",
+   "ko": "피격",
+   "kind": "hit",
+   "how": "몸통과 머리가 뒤로 젖혀지며 짧게 흔들리고, 눈동자가 작아졌다 돌아오며 등불과 배낭이 반동으로 크게 흔들린다."
+  },
+  {
+   "name": "death",
+   "ko": "쓰러짐",
+   "kind": "death",
+   "how": "다리가 꺾이며 몸이 뒤로(배낭 쪽으로) 주저앉고, 머리가 옆으로 기울며 외눈 빛이 투명도로 꺼지고 등불이 손에서 떨어져 바닥에 굴러 불이 서서히 사라진다."
+  }
+ ]
+}

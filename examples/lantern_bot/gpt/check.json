@@ -1,0 +1,562 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "metrics": {
+    "parts": {
+     "backpack": {
+      "px": 138536
+     },
+     "lantern": {
+      "px": 29066
+     },
+     "back_arm": {
+      "px": 24527
+     },
+     "leg_back": {
+      "px": 921498
+     },
+     "leg_front": {
+      "px": 43110
+     },
+     "body": {
+      "px": 102186
+     },
+     "head": {
+      "px": 293093
+     },
+     "eye": {
+      "px": 43448
+     },
+     "scarf": {
+      "px": 42388
+     },
+     "front_arm": {
+      "px": 39066
+     }
+    },
+    "duplicates": [
+     {
+      "a": "backpack",
+      "b": "head",
+      "px": 21418,
+      "of_smaller": 0.155
+     },
+     {
+      "a": "back_arm",
+      "b": "scarf",
+      "px": 1227,
+      "of_smaller": 0.05
+     },
+     {
+      "a": "leg_back",
+      "b": "leg_front",
+      "px": 40296,
+      "of_smaller": 0.935
+     },
+     {
+      "a": "leg_back",
+      "b": "eye",
+      "px": 16468,
+      "of_smaller": 0.379
+     },
+     {
+      "a": "body",
+      "b": "head",
+      "px": 23018,
+      "of_smaller": 0.225
+     }
+    ],
+    "missing_ratio": 0.0,
+    "mismatch_ratio": 0.3034,
+    "outside_ratio": 0.873,
+    "assembled_mae": 50.29,
+    "bad_blobs": [
+     {
+      "bbox": [
+       25,
+       216,
+       294,
+       731
+      ],
+      "px": 47128,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       391,
+       777,
+       605,
+       1163
+      ],
+      "px": 41363,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       533,
+       591,
+       729,
+       764
+      ],
+      "px": 17734,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       282,
+       557,
+       505,
+       677
+      ],
+      "px": 14283,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       305,
+       73,
+       479,
+       143
+      ],
+      "px": 5266,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       182,
+       626,
+       240,
+       760
+      ],
+      "px": 4034,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       623,
+       918,
+       700,
+       949
+      ],
+      "px": 2061,
+      "missing_share": 0.0
+     },
+     {
+      "bbox": [
+       231,
+       86,
+       323,
+       145
+      ],
+      "px": 1523,
+      "missing_share": 0.0
+     }
+    ]
+   },
+   "review": {
+    "ok": false,
+    "redo": [
+     {
+      "name": "leg_back",
+      "base": "layers",
+      "fix": "This part is wrong: it repeats the LEFT/front leg in the wrong place and fills the whole canvas with an opaque white background. Redraw only the RIGHT (back) leg in its original position, which is the right-hand leg under the right side of the body egg (x about 0.52-0.80 of canvas width, from just under the body down to the boot sole). Include the dark hip joint, the grey steel shin and the brown leather boot with rolled cuff and a long toe pointing right. Keep everything else fully transparent: no white or grey background, no left leg, no body, no silhouette. Fill the hip top that the body egg hides with matching dark joint/grey steel so it has no hole when it moves."
+     },
+     {
+      "name": "head",
+      "base": "layers",
+      "fix": "The helmet is scaled up far too large and covers the whole body. Redraw it at exactly the original size and position. The brass dome spans only the upper part of the canvas, from just under the top ring knob down to just above the scarf (about y 0.08-0.40 of canvas height), with the orange side port at the left edge of the dome. Keep the brass dome with its highlight, the ring knob with its dark hole on top, the grey-rimmed orange ear port on the left and the thin grey rim on the right. Where the eye sits, fill with smooth brass shading and no circular socket outline. Fill the lower dome hidden under the scarf with brass. Do not draw the eye, scarf, backpack or body. Transparent background."
+     }
+    ],
+    "add": [],
+    "drop": [],
+    "notes_ko": "뒷다리 파츠에 흰 배경이 꽉 차 있고 앞다리 그림을 앞다리 자리에 또 그렸다(중복 0.935). 그래서 오른쪽 다리가 빠지고, 그 아래 배낭·등불·뒷팔이 뿌옇게 덮였다. 머리는 원화보다 훨씬 크게 그려져 몸통을 가린다. 두 파츠만 레이어부터 다시 받는다."
+   }
+  },
+  {
+   "round": 1,
+   "metrics": {
+    "parts": {
+     "backpack": {
+      "px": 138536
+     },
+     "lantern": {
+      "px": 29066
+     },
+     "back_arm": {
+      "px": 24527
+     },
+     "leg_back": {
+      "px": 45247
+     },
+     "leg_front": {
+      "px": 43110
+     },
+     "body": {
+      "px": 102186
+     },
+     "head": {
+      "px": 148061
+     },
+     "eye": {
+      "px": 43448
+     },
+     "scarf": {
+      "px": 42388
+     },
+     "front_arm": {
+      "px": 39066
+     }
+    },
+    "duplicates": [
+     {
+      "a": "backpack",
+      "b": "head",
+      "px": 8114,
+      "of_smaller": 0.059
+     },
+     {
+      "a": "back_arm",
+      "b": "scarf",
+      "px": 1227,
+      "of_smaller": 0.05
+     }
+    ],
+    "missing_ratio": 0.0035,
+    "mismatch_ratio": 0.035,
+    "outside_ratio": 0.0,
+    "assembled_mae": 9.68,
+    "bad_blobs": [
+     {
+      "bbox": [
+       222,
+       548,
+       308,
+       640
+      ],
+      "px": 3764,
+      "missing_share": 0.0
+     }
+    ]
+   },
+   "review": {
+    "ok": false,
+    "redo": [],
+    "add": [
+     {
+      "name": "strap_plate",
+      "ko": "배낭 어깨끈 판",
+      "layers": [],
+      "pieces": [],
+      "z": 6,
+      "keep": "dark red-brown backpack shoulder strap plate visible between the front arm shoulder joint and the left edge of the ochre body egg (original art around the front shoulder, left of the torso, below the scarf); keep it overlapping the body's left edge exactly as in the original",
+      "complete": "upper part of the plate hidden behind the scarf and the front shoulder joint; continue the same brown plate so it has no hole when the arm moves",
+      "erase": "body egg, front arm, shoulder joint, scarf, backpack main bag",
+      "not_draw": "body, front_arm, scarf, backpack",
+      "added_round": 1
+     }
+    ],
+    "drop": [],
+    "notes_ko": "앞어깨와 몸통 사이에 있는 진갈색 배낭 어깨끈 판이 조립본에서 몸통에 가려 사라졌다. 몸통 앞(z 6), 앞팔 뒤에 따로 파츠로 추가해야 한다. 나머지 중복(0.06, 0.05)은 같은 재질끼리 맞닿은 정상 채움이고, 몸통 아래 작은 색 차이는 무시해도 된다."
+   }
+  },
+  {
+   "round": 2,
+   "metrics": {
+    "parts": {
+     "backpack": {
+      "px": 138536
+     },
+     "lantern": {
+      "px": 29066
+     },
+     "back_arm": {
+      "px": 24527
+     },
+     "leg_back": {
+      "px": 45247
+     },
+     "leg_front": {
+      "px": 43110
+     },
+     "body": {
+      "px": 102186
+     },
+     "head": {
+      "px": 148061
+     },
+     "strap_plate": {
+      "px": 19307
+     },
+     "eye": {
+      "px": 43448
+     },
+     "scarf": {
+      "px": 42388
+     },
+     "front_arm": {
+      "px": 39066
+     }
+    },
+    "duplicates": [
+     {
+      "a": "backpack",
+      "b": "head",
+      "px": 8114,
+      "of_smaller": 0.059
+     },
+     {
+      "a": "backpack",
+      "b": "strap_plate",
+      "px": 17362,
+      "of_smaller": 0.899
+     },
+     {
+      "a": "back_arm",
+      "b": "scarf",
+      "px": 1227,
+      "of_smaller": 0.05
+     },
+     {
+      "a": "strap_plate",
+      "b": "front_arm",
+      "px": 2170,
+      "of_smaller": 0.112
+     }
+    ],
+    "missing_ratio": 0.0035,
+    "mismatch_ratio": 0.033,
+    "outside_ratio": 0.0,
+    "assembled_mae": 9.69,
+    "bad_blobs": [
+     {
+      "bbox": [
+       232,
+       601,
+       305,
+       717
+      ],
+      "px": 2453,
+      "missing_share": 0.0
+     }
+    ]
+   },
+   "review": {
+    "ok": false,
+    "redo": [
+     {
+      "name": "backpack",
+      "base": "part",
+      "fix": "Remove the dark red-brown oval shoulder-strap plate that is painted in the middle-right of the backpack (the brown oval area next to the left edge of the body egg, below the scarf, behind the front shoulder joint). That plate belongs to a separate part. Fill that whole area with the same orange-red canvas of the main bag, with matching shading and fabric texture, so the bag looks continuous with no hole or brown oval. Keep everything else the same: the rolled top flap with the brown round patch at the upper left, the tall orange-red main bag, its outline and its position in the original art. Do not draw the head, scarf, body, arms or legs."
+     }
+    ],
+    "add": [],
+    "drop": [],
+    "notes_ko": "배낭 파츠 안에 어깨끈 판(갈색 타원)이 또 그려져 있어 strap_plate와 겹칩니다(of_smaller 0.899, 진짜 중복). 배낭만 다시 받아 그 자리를 주황 천으로 채우게 합니다. 나머지 겹침과 빠진 부분은 작아서 그대로 둡니다."
+   }
+  },
+  {
+   "round": 3,
+   "metrics": {
+    "parts": {
+     "backpack": {
+      "px": 140342
+     },
+     "lantern": {
+      "px": 29066
+     },
+     "back_arm": {
+      "px": 24527
+     },
+     "leg_back": {
+      "px": 45247
+     },
+     "leg_front": {
+      "px": 43110
+     },
+     "body": {
+      "px": 102186
+     },
+     "head": {
+      "px": 148061
+     },
+     "strap_plate": {
+      "px": 19307
+     },
+     "eye": {
+      "px": 43448
+     },
+     "scarf": {
+      "px": 42388
+     },
+     "front_arm": {
+      "px": 39066
+     }
+    },
+    "duplicates": [
+     {
+      "a": "backpack",
+      "b": "body",
+      "px": 11602,
+      "of_smaller": 0.114
+     },
+     {
+      "a": "backpack",
+      "b": "head",
+      "px": 12752,
+      "of_smaller": 0.091
+     },
+     {
+      "a": "backpack",
+      "b": "strap_plate",
+      "px": 6346,
+      "of_smaller": 0.329
+     },
+     {
+      "a": "back_arm",
+      "b": "scarf",
+      "px": 1227,
+      "of_smaller": 0.05
+     },
+     {
+      "a": "strap_plate",
+      "b": "front_arm",
+      "px": 2170,
+      "of_smaller": 0.112
+     }
+    ],
+    "missing_ratio": 0.0034,
+    "mismatch_ratio": 0.0329,
+    "outside_ratio": 0.0,
+    "assembled_mae": 9.77,
+    "bad_blobs": [
+     {
+      "bbox": [
+       232,
+       601,
+       305,
+       717
+      ],
+      "px": 2453,
+      "missing_share": 0.0
+     }
+    ]
+   },
+   "review": "마지막 수치만, 중복으로 뺀 파츠 []"
+  }
+ ],
+ "final": {
+  "parts": {
+   "backpack": {
+    "px": 140342
+   },
+   "lantern": {
+    "px": 29066
+   },
+   "back_arm": {
+    "px": 24527
+   },
+   "leg_back": {
+    "px": 45247
+   },
+   "body": {
+    "px": 102186
+   },
+   "leg_front": {
+    "px": 43110
+   },
+   "head": {
+    "px": 148061
+   },
+   "strap_plate": {
+    "px": 19307
+   },
+   "eye": {
+    "px": 43448
+   },
+   "scarf": {
+    "px": 42388
+   },
+   "front_arm": {
+    "px": 39066
+   }
+  },
+  "duplicates": [
+   {
+    "a": "backpack",
+    "b": "body",
+    "px": 11602,
+    "of_smaller": 0.114
+   },
+   {
+    "a": "backpack",
+    "b": "head",
+    "px": 12752,
+    "of_smaller": 0.091
+   },
+   {
+    "a": "backpack",
+    "b": "strap_plate",
+    "px": 6346,
+    "of_smaller": 0.329
+   },
+   {
+    "a": "back_arm",
+    "b": "scarf",
+    "px": 1227,
+    "of_smaller": 0.05
+   },
+   {
+    "a": "strap_plate",
+    "b": "front_arm",
+    "px": 2170,
+    "of_smaller": 0.112
+   }
+  ],
+  "missing_ratio": 0.0034,
+  "mismatch_ratio": 0.0308,
+  "outside_ratio": 0.0,
+  "assembled_mae": 9.4,
+  "bad_blobs": [
+   {
+    "bbox": [
+     232,
+     601,
+     305,
+     717
+    ],
+    "px": 2453,
+    "missing_share": 0.0
+   }
+  ]
+ },
+ "dup_dropped": [],
+ "hard_left": {
+  "dup": [],
+  "missing": []
+ },
+ "zorder": {
+  "fixed": [
+   {
+    "back": "body",
+    "front": "leg_front",
+    "share": 1.0
+   }
+  ],
+  "mae_before": 9.765,
+  "mae_after": 9.4,
+  "order_after": [
+   "backpack",
+   "lantern",
+   "back_arm",
+   "leg_back",
+   "body",
+   "leg_front",
+   "head",
+   "strap_plate",
+   "eye",
+   "scarf",
+   "front_arm"
+  ]
+ }
+}

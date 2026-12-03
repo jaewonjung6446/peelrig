@@ -1,0 +1,11 @@
+{
+ "model": "gpt-image-2.6-sunburst",
+ "quality": "low",
+ "size": "1024x1024",
+ "calls": 14,
+ "calls_note": "10 parts first pass + 4 redo/add after Claude review",
+ "usd": 0.61,
+ "fill_sec": 36,
+ "check_sec": 128,
+ "rig_sec": 81
+}
