@@ -1,4 +1,4 @@
-r"""qwen-spine-rig: one character image -> Qwen-Image-Layered layers -> Spine-style parts -> bones (-> animation after approval).
+r"""PeelRig: one character image -> Qwen-Image-Layered layers -> Spine-style parts -> bones (-> animation after approval).
 
 Stages (results stay in <RUNS_DIR>/<run>/ and existing results are skipped, so a stopped run resumes with the same command):
   read     Claude (claude CLI): look at the image, English caption for Qwen, body notes, six animation ideas   read.json

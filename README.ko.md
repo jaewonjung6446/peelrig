@@ -1,4 +1,4 @@
-# qwen-spine-rig
+# PeelRig
 
 **2D 캐릭터 그림 한 장**을 **스파인식 파츠와 뼈대**로 바꾸는 파이프라인입니다.
 Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 고르고 이름을 붙이며, Z-Image Turbo 가 가려진 곳을 채우고,
@@ -6,7 +6,7 @@ Qwen-Image-Layered 가 그림을 레이어로 나누고, 클로드가 파츠를 
 
 [English README](README.md)
 
-**[브라우저에서 바로 보기](https://jaewonjung6446.github.io/qwen-spine-rig/)** (설치 없이 리깅·애니메이션 페이지 체험) · 내 그림은 로컬 [웹 화면](#웹-화면)으로
+**[브라우저에서 바로 보기](https://jaewonjung6446.github.io/peelrig/)** (설치 없이 리깅·애니메이션 페이지 체험) · 내 그림은 로컬 [웹 화면](#웹-화면)으로
 
 ![Z-Image 채우기 vs GPT 채우기](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
 
@@ -53,7 +53,7 @@ flowchart LR
 ## 빠른 시작
 
 ```bash
-git clone <저장소> && cd qwen-spine-rig
+git clone <저장소> && cd peelrig
 python -m venv .venv && .venv\Scripts\activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
@@ -173,7 +173,7 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 
 그림 한 장에서 스파인 리깅까지 가는 공개 프로젝트 (2026-12-03 확인, 별 수는 GitHub 기준):
 
-| | **qwen-spine-rig** (이것) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
+| | **PeelRig** (이것) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
 |---|---|---|---|---|
 | 입력 | 그림 한 장 | 그림 한 장 | 나눠진 파츠 PNG (또는 Gemini 로 나누기) | 애니 그림 한 장 |
 | 레이어 나누기 | Qwen-Image-Layered + 클로드가 파츠 고르기·이름 | See-through | Gemini 스프라이트 시트 + 연결 성분 | 자체 모델 (SIGGRAPH 2026) |

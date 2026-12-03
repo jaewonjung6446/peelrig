@@ -1,4 +1,4 @@
-"""Rig stage of the spine-parts workflow (trimmed for qwen-spine-rig).
+"""Rig stage of the spine-parts workflow (trimmed for PeelRig).
 
 Only the bone stage is kept: given a folder that already has cut parts (layout.json, parts/*.png, plan.json, source.png),
 the Claude model (via the `claude` CLI) places bones, checks them on a drawn overlay once, then joint caps and cast shadows.

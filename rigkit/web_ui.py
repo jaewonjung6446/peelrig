@@ -1,4 +1,4 @@
-r"""Local web UI for qwen-spine-rig:  python spine.py web [--port 7860] [--host 127.0.0.1] [--no-browser]
+r"""Local web UI for PeelRig:  python spine.py web [--port 7860] [--host 127.0.0.1] [--no-browser]
 
 Plain standard-library http.server (no new dependencies). The real work is done by `spine.py` in a
 subprocess (one job at a time); this file only uploads, polls the log, serves result files and saves the
@@ -142,7 +142,7 @@ def clean_image(data, dest):
 
 # ---------------------------------------------------------------- http
 class Handler(BaseHTTPRequestHandler):
-    server_version = "qwen-spine-web"
+    server_version = "peelrig-web"
 
     def log_message(self, *a):
         pass
@@ -322,7 +322,7 @@ def serve(host="127.0.0.1", port=7860, browser=True):
     srv = Server((host, port), Handler)
     srv.any_host = host not in ("127.0.0.1", "localhost", "::1")
     url = f"http://{'127.0.0.1' if host in ('127.0.0.1', 'localhost') else host}:{port}/"
-    print(f"qwen-spine-rig web UI: {url}   (runs in {RUNS}; Ctrl+C to stop)", flush=True)
+    print(f"PeelRig web UI: {url}   (runs in {RUNS}; Ctrl+C to stop)", flush=True)
     if srv.any_host:
         print("WARNING: listening on a non-local address; anyone who can reach it can start jobs that cost money.", flush=True)
     if browser:

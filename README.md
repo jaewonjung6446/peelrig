@@ -1,4 +1,4 @@
-# qwen-spine-rig
+# PeelRig
 
 Turn **one 2D character image** into **Spine-style cut-out parts and a rigged skeleton**:
 Qwen-Image-Layered splits the image into layers, Claude picks and names the parts, Z-Image Turbo fills the hidden areas,
@@ -6,7 +6,7 @@ and Claude places the bones (3-bone limbs, IK, physics, stretchy meshes). Animat
 
 [한국어 README](README.ko.md)
 
-**[Try in the browser](https://jaewonjung6446.github.io/qwen-spine-rig/)** (interactive rig and animation page, no install) · run your own images locally with the [Web UI](#web-ui)
+**[Try in the browser](https://jaewonjung6446.github.io/peelrig/)** (interactive rig and animation page, no install) · run your own images locally with the [Web UI](#web-ui)
 
 ![Z-Image fill vs GPT fill](examples/lantern_bot/compare_zimage_vs_gpt.jpg)
 
@@ -53,7 +53,7 @@ flowchart LR
 ## Quick start
 
 ```bash
-git clone <this repo> && cd qwen-spine-rig
+git clone <this repo> && cd peelrig
 python -m venv .venv && .venv\Scripts\activate          # Windows (tested); use bin/activate elsewhere
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
 pip install -r requirements.txt
@@ -210,7 +210,7 @@ How they differ in the figure:
 
 Open projects that also go from one illustration to a Spine rig (checked 2026-12-03, star counts from GitHub):
 
-| | **qwen-spine-rig** (this) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
+| | **PeelRig** (this) | [OCS](https://github.com/sleeeppy/OCS) | [spine-animation-ai](https://github.com/GenielabsOpenSource/spine-animation-ai) | [See-through](https://github.com/shitagaki-lab/see-through) |
 |---|---|---|---|---|
 | Input | one image | one image | separated part PNGs (or Gemini split) | one anime image |
 | Layer split | Qwen-Image-Layered + Claude picks / names parts | See-through | Gemini sprite sheet + connected components | its own model (SIGGRAPH 2026) |

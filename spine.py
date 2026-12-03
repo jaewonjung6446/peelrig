@@ -1,4 +1,4 @@
-r"""qwen-spine-rig, short commands.
+r"""PeelRig, short commands.
 
   python spine.py my_char.png            image -> parts -> bones -> animation plan (stops for your approval)
   python spine.py approve my_char        approve rig/anim_plan.json as it is, then animate and render

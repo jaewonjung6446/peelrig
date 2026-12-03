@@ -159,7 +159,7 @@ def cmd_up(args):
     pod, errs = None, []
     for g in gpu.split(","):   # v2 는 포드 하나에 GPU 종류 하나 → 앞에서부터 하나씩 시도
         body = {
-            "name": f"qwen-spine-{g}", "image": IMAGE, "cloud": cloud, "gpu": {"id": GPUS.get(g, g), "count": 1},
+            "name": f"peelrig-{g}", "image": IMAGE, "cloud": cloud, "gpu": {"id": GPUS.get(g, g), "count": 1},
             "disk": 30, "mounts": {"persistent": {"size": disk, "path": "/workspace"}},
             "ports": ["22/tcp"], "env": {"PUBLIC_KEY": pub},
         }
