@@ -354,6 +354,18 @@ def anim(out):
     S = spine_auto.base_project(out)
     S["anims"] = {}
     S["limbNoPull"] = os.environ.get("QWEN_RIG_LIMB_PULL", "0") == "0"   # 땅 고정 다리가 머리·몸 메시를 구기지 않게 (mesh_skin·rig_template)
+    # part motion modes (part_mode.py): each part is rigid (rotate as one piece) or bend (mesh follow-through); the list goes into
+    # the animation request and anim_plan.json. QWEN_PART_MODE=0 turns it off, QWEN_PART_MODE_MESH=1 also makes rigid parts one-bone meshes.
+    pm_hint, pm_list = "", None
+    try:
+        sys.path.insert(0, str(PIPE))
+        import part_mode
+        if part_mode.on():
+            part_mode.analyze(out, log=log)
+            part_mode.mark_mesh(out, S, log=log)
+            pm_hint, pm_list = part_mode.anim_hint(out, S), part_mode.plan_list(out)
+    except BaseException as e:   # analysis failed: animate as before
+        log("part mode analysis failed (skipped):", repr(e)[:200])
     if mark_props(out, S):   # 12-03: 승인 뒤 애니만 다시 만드는 예전 run 도 딱딱한 소품 표시 (사슬 마디를 지웠으면 셋업 JSON 도 다시)
         jwrite(out / "rig_project.json", S)
         try:
@@ -367,7 +379,8 @@ def anim(out):
         bones = [b.get("name") for b in (jread(out / "rig_bones.json", {}) or {}).get("bones", [])]
         jwrite(out / "anim_plan.json", {"creature": rd.get("creature_ko", ""), "bones": bones,
                                         "anims": [{"name": a["name"], "ko": a.get("ko", ""), "how": a.get("how", ""),
-                                                   "kind": a.get("kind", "")} for a in (rd.get("anims") or [])[:6]]})
+                                                   "kind": a.get("kind", "")} for a in (rd.get("anims") or [])[:6]],
+                                        **({"part_modes": pm_list} if pm_list else {})})
         log(f"애니 계획 승인 대기: {out / 'anim_plan.json'} (승인되면 anim_plan_ok.json 을 두고 --from anim)")
         sys.exit(3)
     if ok is not None:   # 승인된 계획이 read.json 추천보다 먼저
@@ -385,6 +398,7 @@ def anim(out):
     if ex:   # 12-03: 원화에 없던 추가 생성 파츠 — 쉬는 자세에선 거의 가려져 있고, 애니에서 쓰라고 만든 것
         req += ("\n추가 생성 파츠(원화에 안 보이던 부위, 쉬는 자세에선 앞 파츠 뒤에 가려짐): " + ", ".join(m["name"] for m in ex)
                 + ". 필요한 애니에서 움직여 보이게 써라(예: 걷기에서 반대쪽 팔 흔들기). 안 쓰는 애니에서는 쉬는 자세 그대로 둔다.")
+    req += pm_hint
     ed = spine_auto.anim_edit(out, S, req, {"anims": todo, "new_cut": False})
     new, done = spine_auto.apply(S, ed)
     if human_rig.anim_on() and S.get("human"):

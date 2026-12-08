@@ -116,6 +116,13 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 | render | 틈 메우기(메시가 실제로 벌어지는 곳만 파츠를 가려진 쪽으로 늘림) → 리깅 페이지(Playwright)로 프레임 → mp4·시트·틈 수치(페이드 무시)·애니 포함 스파인 JSON | `*.mp4`, `rig/skeleton_anim.json` | 스파인 내보내기 실패해도 영상은 남음 |
 | send | 선택: `SEND_HOOK <파일> <설명>` | `sent.txt` | – |
 
+**파츠 움직임 방식(회전 / 휨).** 애니를 요청하기 전에 클로드가 원화와 파츠 그림을 보고 파츠마다 `rigid`(껍데기·갑옷·돌·쇠·나무·무기·뿔·집게·
+딱딱한 다리 마디: 통째로 돌리고 관절은 겹침으로 가림) 또는 `bend`(살·천·머리카락·깃털·꼬리·줄기·액체: 메시를 휘고, 사슬 마디가 차례로 늦게 따라가고,
+덩어리는 눌렸다 늘어남)를 정합니다. 이 목록은 애니 요청 글과 `anim_plan.json` 에 들어가 계획을 승인할 때 보입니다(`qwen_pipeline/part_mode.py`,
+결과 `rig/part_mode.json`, 파츠 그림이 같으면 다시 묻지 않음). 딱딱한·말랑한 파츠가 섞인 시험 캐릭터 하나에서 같은 승인 계획으로 두 번씩 잰 평균 틈: 없을 때 5.0‰, 있을 때 3.6‰.
+`QWEN_PART_MODE_MESH=1` 이면 rigid 파츠 메시를 한 뼈 100% 로도 묶습니다. 딱딱한 파츠가 덜 휘지만(강체로 안 맞는 정도 약 절반) IK 발이 더 미끄러져
+(발 고정 0.55 → 0.35) 기본은 끔입니다.
+
 있는 결과는 건너뛰므로 같은 명령으로 이어 갑니다. `--from <단계>` 는 그 단계부터 다시(이전 결과는 `*.old_<시각>` 으로 옮김).
 
 ## 설정
@@ -132,6 +139,9 @@ python qwen_pipeline/qwen_pipeline.py run my_char --from anim                   
 | `QWEN_SPLIT_REVIEW` | `1` | `0` = 자른 뒤 확인 호출 한 번 건너뜀 |
 | `QWEN_SPLIT_UNDERLAP` | `0.18` | 이음매 뒤쪽에 채울 띠 깊이, × √(작은 쪽 파츠 넓이), 10~64 px |
 | `QWEN_RIGID_PROPS` | `1` | `0` = 딱딱한 소품 표시 끔 (무기·도구가 예전처럼 메시로 휨) |
+| `QWEN_PART_MODE` | `1` | `0` = 파츠 움직임 방식 끔 (애니 요청에 어느 파츠를 돌리고 휠지 안 알림) |
+| `QWEN_PART_MODE_MESH` | `0` | `1` = rigid 파츠 메시를 한 뼈 100% 로 (이웃은 계속 따라감), IK 발이 미끄러질 수 있음 |
+| `PART_MODE_MODEL` | `QP_CLAUDE` | 파츠 방식 판단에 쓰는 클로드 모델 |
 | `SPINE_SEAM_MESH` / `SPINE_SEAM_GROW_MAX` / `SPINE_SEAM_STEP` | `1` / `16` / `2` | 틈 메우기를 리깅 페이지와 같은 메시 변형으로 잼(`0` = 예전 통째 추정), 늘린 곳은 원래 윤곽에서 이 px 안만, n 프레임마다 잼 |
 | `SPINE_MESH_FIELD_BASE` | `1` | 관절 섞기 마당을 늘리기 전 원래 파츠 모양으로 |
 | `SPINE_FLASH_MAX` | `0.45` | 피격 번쩍임(슬롯 flash) 최대 세기 |

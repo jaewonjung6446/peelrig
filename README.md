@@ -118,6 +118,15 @@ More dry runs: `qwen-batch my_char --dry`, `python qwen_pipeline/zfill.py <run> 
 | render | seam fill (parts grown into hidden areas where the mesh actually opens) → frames from the rig page (Playwright) → mp4 per animation, `anims3.mp4`, `anim_sheet.jpg`, gap metrics (fades ignored), Spine 4.2 JSON with animations | `*.mp4`, `rig/skeleton_anim.json` | Spine export failure does not drop the videos |
 | send | optional `SEND_HOOK <file> <caption>` | `sent.txt` | – |
 
+**Part motion modes (rotate or bend).** Before the animation request, Claude looks at the source and every part image and labels
+each part `rigid` (shell, armour, stone, metal, wood, weapons, horns, claws, hard leg segments: animated by whole-part rotation,
+joints hidden by overlap) or `bend` (flesh, cloth, hair, feathers, tails, stems, liquids: the mesh bends, chain links follow one
+after another, compact blobs squash and stretch). The list goes into the animation request and into `anim_plan.json`, so you see
+it when you approve the plan (`qwen_pipeline/part_mode.py`, result `rig/part_mode.json`, cached by the part images). Measured on one
+mixed hard/soft test character (2 runs each, same approved plan): mean gap 5.0 per mille without it, 3.6 with it.
+`QWEN_PART_MODE_MESH=1` also gives rigid parts one-bone mesh weights; it roughly halves how much hard parts bend
+but feet with IK slide more (foot keep 0.55 to 0.35), so it is off by default.
+
 Existing results are skipped, so the same command resumes a stopped run. `--from <stage>` redoes from that stage
 (older results are renamed to `*.old_<time>`).
 
@@ -156,6 +165,9 @@ Environment variable > `config.toml` > default. See [`config.example.toml`](conf
 | `QWEN_SPLIT_REVIEW` | `1` | `0` = skip the one check call after the cut |
 | `QWEN_SPLIT_UNDERLAP` | `0.18` | depth of the strip painted behind each seam, × √(smaller part area), 10..64 px |
 | `QWEN_RIGID_PROPS` | `1` | `0` = no rigid props (weapons and tools then bend with the mesh like before) |
+| `QWEN_PART_MODE` | `1` | `0` = no part motion modes (the animation request does not say which parts rotate and which bend) |
+| `QWEN_PART_MODE_MESH` | `0` | `1` = rigid parts from the part modes get one-bone mesh weights (neighbours still follow them); feet with IK may slide |
+| `PART_MODE_MODEL` | `QP_CLAUDE` | Claude model for the part modes |
 | `SPINE_SEAM_MESH` / `SPINE_SEAM_GROW_MAX` / `SPINE_SEAM_STEP` | `1` / `16` / `2` | seam fill measures gaps on the same stretchy mesh as the rig page (`0` = old rigid estimate); grown pixels stay within this many px of the original outline; measure every n-th frame |
 | `SPINE_MESH_FIELD_BASE` | `1` | joint blending field from the original part shapes, not the seam-grown ones |
 | `SPINE_FLASH_MAX` | `0.45` | strongest hit flash (slot flash) |

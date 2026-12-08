@@ -844,7 +844,7 @@ def weights_stretch(S, meshes, p):
     limb_p = {b["chain"] for b in S["bones"].values() if b.get("limb") and b.get("chain")} if S.get("limbNoPull") else set()
     no_pull = bool(limb_p) and p["name"] not in limb_p
     # 11-30 anim2 (표시 없으면 예전과 같음, rig_template meshW 와 같음): 소품 파츠는 딱딱하게·남을 안 끎, S["limbOwn"] 이면 팔다리는 조상 뼈 파츠에만
-    if p.get("prop"):
+    if p.get("prop") or p.get("rigid"):   # "rigid" = part_mode rigid with QWEN_PART_MODE_MESH=1: own bone only, neighbours still follow it
         return [[(p["bone"], 1.0)] for _ in M["v"]]
     prop_n = {q["name"] for q in S["parts"] if q.get("prop") or q.get("extra")}   # 12-03: 추가 생성 파츠도 남을 안 끎
     own = bool(S.get("limbOwn")) and p["name"] in limb_p   # 팔다리는 흔들리는 부속(physics 뼈)·다른 팔다리에 안 붙음

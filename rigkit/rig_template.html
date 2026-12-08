@@ -133,7 +133,7 @@ function meshW(p) {
     const noPull = limbP && !limbP.has(p.name);
     // props ("prop" parts, e.g. a staff) stay rigid and do not drag others; with S.limbOwn limbs attach only to the ancestor bone part (the body)
     // (prevents a hand resting at the waist from staying behind and stretching when the arm is raised)
-    if (p.prop) return M.v.map(() => [[p.bone, 1]]);
+    if (p.prop || p.rigid) return M.v.map(() => [[p.bone, 1]]);   // rigid = part_mode rigid (QWEN_PART_MODE_MESH=1), neighbours still follow
     // generated extra parts (hidden at rest, e.g. the far arm) do not pull visible parts either (same as props)
     const propN = new Set(S.parts.filter(q => q.prop || q.extra).map(q => q.name));
     const ownL = S.limbOwn && limbP && limbP.has(p.name);   // limbs do not attach to swinging attachments (physics bones: skirt, bells, collar) or to other limbs
