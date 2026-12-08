@@ -226,6 +226,10 @@ How they differ in the figure:
   from the source.
 - So Z-Image is better when the rest pose must match the source and the parts only need to be good enough; GPT is better when you
   want complete parts to move apart and accept some drift and a small API cost. One character, one run each, so this is not a benchmark.
+- A second case (2026-12-08, a game monster we cannot publish): a tree stump covered by about ten overlapping mushrooms. Qwen
+  layers were full of holes. With Z-Image fill the `body` kept holes where the stump top was hidden, the far arm carried pieces of
+  mushrooms and body edge, and a cap part kept a stray outline arc. With GPT fill (12 calls, $0.52, same layers and `pick.json`)
+  every part came out whole and clean, judged by eye on the part sheet. When many objects cover the main body, use `QWEN_FILL=gpt`.
 
 ## Example: `examples/thornback`
 
